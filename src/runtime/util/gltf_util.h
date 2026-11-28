@@ -7,6 +7,7 @@
 
 #include <filesystem>
 #include <iostream>
+#include <stdexcept>
 #include "renderer/mesh.h" // MeshAttributes
 
 // Copied just for reference on error codes
@@ -59,6 +60,9 @@ inline const char* ToString(fastgltf::Error err)
 
 MeshAttributes LoadGLTFMesh(const std::filesystem::path& path)
 {
+    if (!std::filesystem::exists(path))
+        throw std::runtime_error("Model file does not exist: " + path.string());
+
     MeshAttributes outMesh;
 
     // Initialize fastgltf parser

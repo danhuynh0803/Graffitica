@@ -15,9 +15,8 @@ namespace gr
 
 Mesh::Mesh(const std::string& filepath)
 {
-    auto pRHI = rhi::IGraphicsContext::GetInstance()->GetRHIContext();
-
     m_MeshAttributes = LoadGLTFMesh(filepath);
+    auto pRHI = rhi::IGraphicsContext::GetInstance()->GetRHIContext();
 
     if (m_MeshAttributes.positions.empty() == false)
     {
