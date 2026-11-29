@@ -1,12 +1,22 @@
 #include "vulkan_command_list.h"
+#include "vulkan_rhi.h"
+#include "util/vulkan_util.h"
 
 namespace gr::rhi
 {
+using gr::util::CheckVk;
 
 VulkanCommandList::VulkanCommandList(Vulkan_RHI& rhi, CommandListType type)
     : m_RHI(&rhi),
       m_Type(type)
 {
+    VkCommandBufferAllocateInfo ci{};
+    ci.commandBufferCount = 1;
+    ci.commandPool = rhi.GetCommandPool();
+    ci.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
+    ci.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
+
+    CheckVk(vkAllocateCommandBuffers(rhi.GetDevice(), &ci, &m_CommandBuffer));
 }
 
 VulkanCommandList::~VulkanCommandList() = default;

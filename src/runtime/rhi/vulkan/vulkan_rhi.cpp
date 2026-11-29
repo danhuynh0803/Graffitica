@@ -1,6 +1,3 @@
-#include "vulkan_rhi.h"
-#include "vulkan_config.h"
-
 #include <algorithm>
 #include <iostream>
 #include <optional>
@@ -10,79 +7,22 @@
 
 #include <SDL3/SDL_vulkan.h>
 
+#include "vulkan_rhi.h"
+#include "vulkan_config.h"
+#include "vulkan_command_list.h"
+#include "util/vulkan_util.h"
+
 namespace gr::rhi
 {
+using gr::util::CheckVk;
+using gr::util::HasVulkanInstanceExtension;
+using gr::util::HasVulkanInstanceLayer;
+#ifndef NDEBUG
+using gr::util::CreateVulkanDebugMessengerInfo;
+#endif
+
 namespace
 {
-
-void CheckVk(VkResult result, const char* operation)
-{
-    if (result != VK_SUCCESS)
-    {
-        throw std::runtime_error(std::string("Vulkan: ") + operation +
-            " failed with VkResult " + std::to_string(result));
-    }
-}
-
-bool HasInstanceLayer(const char* layerName)
-{
-    U32 layerCount = 0;
-    CheckVk(vkEnumerateInstanceLayerProperties(&layerCount, nullptr),
-        "vkEnumerateInstanceLayerProperties");
-
-    std::vector<VkLayerProperties> layers(layerCount);
-    CheckVk(vkEnumerateInstanceLayerProperties(&layerCount, layers.data()),
-        "vkEnumerateInstanceLayerProperties");
-
-    return std::any_of(layers.begin(), layers.end(), [layerName](const VkLayerProperties& layer)
-    {
-        return std::string(layer.layerName) == layerName;
-    });
-}
-
-bool HasInstanceExtension(const char* extensionName, const char* layerName = nullptr)
-{
-    U32 extensionCount = 0;
-    CheckVk(vkEnumerateInstanceExtensionProperties(layerName, &extensionCount, nullptr),
-        "vkEnumerateInstanceExtensionProperties");
-
-    std::vector<VkExtensionProperties> extensions(extensionCount);
-    CheckVk(vkEnumerateInstanceExtensionProperties(layerName, &extensionCount, extensions.data()),
-        "vkEnumerateInstanceExtensionProperties");
-
-    return std::any_of(extensions.begin(), extensions.end(), [extensionName](const VkExtensionProperties& extension)
-    {
-        return std::string(extension.extensionName) == extensionName;
-    });
-}
-
-#ifndef NDEBUG
-VKAPI_ATTR VkBool32 VKAPI_CALL VulkanDebugCallback(
-    VkDebugUtilsMessageSeverityFlagBitsEXT severity,
-    VkDebugUtilsMessageTypeFlagsEXT,
-    const VkDebugUtilsMessengerCallbackDataEXT* callbackData,
-    void*)
-{
-    if (severity >= VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT)
-        std::cerr << "Vulkan validation: " << callbackData->pMessage << '\n';
-
-    return VK_FALSE;
-}
-
-VkDebugUtilsMessengerCreateInfoEXT CreateDebugMessengerInfo()
-{
-    VkDebugUtilsMessengerCreateInfoEXT createInfo{
-        VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT
-    };
-    createInfo.messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT |
-        VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;
-    createInfo.messageType = VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT |
-        VK_DEBUG_UTILS_MESSAGE_TYPE_VALIDATION_BIT_EXT |
-        VK_DEBUG_UTILS_MESSAGE_TYPE_PERFORMANCE_BIT_EXT;
-    createInfo.pfnUserCallback = VulkanDebugCallback;
-    return createInfo;
-}
-#endif
 
 std::vector<VkExtensionProperties> GetDeviceExtensions(VkPhysicalDevice device)
 {
@@ -139,18 +79,18 @@ Vulkan_RHI::Vulkan_RHI(SDL_Window* window)
 
 #ifndef NDEBUG
         constexpr const char* validationLayer = "VK_LAYER_KHRONOS_validation";
-        if (!HasInstanceLayer(validationLayer))
+        if (!HasVulkanInstanceLayer(validationLayer))
             throw std::runtime_error(std::string("Vulkan: required debug layer is unavailable: ") + validationLayer);
 
         enabledInstanceLayers.push_back(validationLayer);
         std::clog << "Vulkan: enabled " << validationLayer << '\n';
 
-        if (!HasInstanceExtension(VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME, validationLayer))
+        if (!HasVulkanInstanceExtension(VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME, validationLayer))
             throw std::runtime_error("Vulkan: VK_EXT_validation_features is unavailable from the Khronos validation layer");
 
         enabledInstanceExtensions.push_back(VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME);
 
-        if (HasInstanceExtension(VK_EXT_DEBUG_UTILS_EXTENSION_NAME))
+        if (HasVulkanInstanceExtension(VK_EXT_DEBUG_UTILS_EXTENSION_NAME))
             enabledInstanceExtensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
         else
             std::clog << "Vulkan: VK_EXT_debug_utils is unavailable; debug messenger is disabled\n";
@@ -171,7 +111,7 @@ Vulkan_RHI::Vulkan_RHI(SDL_Window* window)
         instanceInfo.ppEnabledLayerNames = enabledInstanceLayers.data();
 
 #ifndef NDEBUG
-        VkDebugUtilsMessengerCreateInfoEXT debugMessengerInfo = CreateDebugMessengerInfo();
+        VkDebugUtilsMessengerCreateInfoEXT debugMessengerInfo = CreateVulkanDebugMessengerInfo();
         constexpr VkValidationFeatureEnableEXT enabledValidationFeatures[] = {
             VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT
         };
@@ -345,6 +285,21 @@ Vulkan_RHI::Vulkan_RHI(SDL_Window* window)
         commandPoolCI.queueFamilyIndex = m_GraphicsQueueFamilyIndex;
         commandPoolCI.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
         CheckVk(vkCreateCommandPool(m_Device, &commandPoolCI, nullptr, &m_CommandPool), "vkCreateCommandPool");
+
+        VmaAllocatorCreateInfo allocatorInfo{};
+        allocatorInfo.instance = m_Instance;
+        allocatorInfo.physicalDevice = m_PhysicalDevice;
+        allocatorInfo.device = m_Device;
+        allocatorInfo.vulkanApiVersion = VK_API_VERSION_1_3;
+        if (std::any_of(enabledDeviceExtensions.begin(), enabledDeviceExtensions.end(),
+            [](const char* extension)
+            {
+                return std::string(extension) == VK_EXT_MEMORY_BUDGET_EXTENSION_NAME;
+            }))
+            allocatorInfo.flags |= VMA_ALLOCATOR_CREATE_EXT_MEMORY_BUDGET_BIT;
+
+        CheckVk(vmaCreateAllocator(&allocatorInfo, &m_Allocator), "vmaCreateAllocator");
+        m_ResourceManager = std::make_unique<ResourceManagerType>(this);
     }
     catch (...)
     {
@@ -363,6 +318,20 @@ void Vulkan_RHI::Shutdown()
     if (m_Device != VK_NULL_HANDLE)
     {
         vkDeviceWaitIdle(m_Device);
+
+        // Resources must release their VMA allocations before the allocator/device.
+        m_ResourceManager.reset();
+        if (m_CommandPool != VK_NULL_HANDLE)
+        {
+            vkDestroyCommandPool(m_Device, m_CommandPool, nullptr);
+            m_CommandPool = VK_NULL_HANDLE;
+        }
+        if (m_Allocator != VK_NULL_HANDLE)
+        {
+            vmaDestroyAllocator(m_Allocator);
+            m_Allocator = VK_NULL_HANDLE;
+        }
+
         vkDestroyDevice(m_Device, nullptr);
         m_Device = VK_NULL_HANDLE;
         m_GraphicsQueue = VK_NULL_HANDLE;
@@ -393,12 +362,18 @@ void Vulkan_RHI::Shutdown()
 
 BufferHandle Vulkan_RHI::CreateBuffer(const BufferDesc& desc)
 {
-    return {};
+    if (!m_ResourceManager)
+        throw std::runtime_error("Vulkan: buffer creation requested before device initialization");
+
+    return m_ResourceManager->CreateBuffer(desc);
 }
 
-TextureHandle Vulkan_RHI::CreateTexture([[maybe_unused]] const TextureDesc& desc)
+TextureHandle Vulkan_RHI::CreateTexture(const TextureDesc& desc)
 {
-    return {};
+    if (!m_ResourceManager)
+        throw std::runtime_error("Vulkan: texture creation requested before device initialization");
+
+    return m_ResourceManager->CreateTexture(desc);
 }
 
 GraphicsPipelineHandle Vulkan_RHI::CreateGraphicsPipeline(
@@ -413,18 +388,35 @@ ComputePipelineHandle Vulkan_RHI::CreateComputePipeline(
     return {};
 }
 
-RHIBufferResource* Vulkan_RHI::GetResource([[maybe_unused]] BufferHandle handle)
+RHIBufferResource* Vulkan_RHI::GetResource(BufferHandle handle)
 {
-    return nullptr;
+    if (!m_ResourceManager)
+        return nullptr;
+
+    return &m_ResourceManager->GetBuffer(handle);
 }
 
 RHICommandList Vulkan_RHI::CreateCommandList([[maybe_unused]] CommandListType type)
 {
-    return {};
+    RHICommandList cmdlist{};
+    cmdlist.pNativeCmdList = std::make_unique<VulkanCommandList>(*this, type);
+    return cmdlist;
 }
 
 void Vulkan_RHI::ExecuteCommandList([[maybe_unused]] const RHICommandList& cmdlist)
 {
+    auto vkCmdlist = static_cast<VulkanCommandList*>(cmdlist.pNativeCmdList.get());
+    const auto vkCmdBuffer = vkCmdlist->GetRawCommandBuffer();
+
+    VkCommandBufferSubmitInfo cbsi {};
+    cbsi.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO;
+    cbsi.commandBuffer = vkCmdBuffer;
+    cbsi.deviceMask = 0;
+
+    VkSubmitInfo2 si{};
+    si.commandBufferInfoCount = 1;
+    si.pCommandBufferInfos = &cbsi;
+    CheckVk(vkQueueSubmit2(m_GraphicsQueue, 1, &si, nullptr), "vkQueueSubmit");
 }
 
 void Vulkan_RHI::WaitForQueueCompletion([[maybe_unused]] void* queue,

@@ -112,6 +112,20 @@ else()
     find_package(Vulkan REQUIRED COMPONENTS glslc shaderc_combined dxc)
 endif()
 
+find_path(VMA_INCLUDE_DIR
+    NAMES vk_mem_alloc.h
+    HINTS
+        ${Vulkan_INCLUDE_DIRS}
+        ${Vulkan_INCLUDE_DIR}
+        "${Vulkan_ROOT}/include"
+        "$ENV{VULKAN_SDK}/include"
+        "$ENV{VULKAN_SDK}/Include"
+    PATH_SUFFIXES vma
+)
+if(NOT VMA_INCLUDE_DIR)
+    message(FATAL_ERROR "Could not find vk_mem_alloc.h. Install VMA with the Vulkan SDK or set VMA_INCLUDE_DIR.")
+endif()
+
 # Point to your Vulkan SDK installation
 #set(VULKAN_SDK $ENV{VULKAN_SDK})
 
@@ -121,6 +135,7 @@ target_include_directories(${PROJECT_NAME} PUBLIC
     "${SDL3_Headers}"
     Tracy::TracyClient
 )
+target_include_directories(${PROJECT_NAME} PRIVATE "${VMA_INCLUDE_DIR}")
 
 target_link_libraries(${PROJECT_NAME} PRIVATE Vulkan::Vulkan)
 target_compile_definitions(${PROJECT_NAME} PRIVATE GRAFFITICA_HAS_VULKAN=1)

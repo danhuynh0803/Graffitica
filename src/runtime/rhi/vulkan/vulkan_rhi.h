@@ -2,8 +2,11 @@
 
 #include <SDL3/SDL.h>
 #include <vulkan/vulkan.h>
+#include <vk_mem_alloc.h>
 
 #include "rhi/interface/rhi.h"
+#include "rhi/resource_manager.h"
+#include "vulkan_resource.h"
 
 namespace gr::rhi
 {
@@ -11,6 +14,9 @@ namespace gr::rhi
 class Vulkan_RHI final : public RHIContext
 {
 public:
+    using ResourceManagerType = ResourceManager<Vulkan_RHI, VulkanBufferResource,
+        VulkanTextureResource, RHIGraphicsPipeline>;
+
     explicit Vulkan_RHI(SDL_Window* window);
     ~Vulkan_RHI() override;
 
@@ -26,6 +32,11 @@ public:
     [[nodiscard]] U32 GetGraphicsQueueFamilyIndex() const { return m_GraphicsQueueFamilyIndex; }
     [[nodiscard]] U32 GetPresentQueueFamilyIndex() const { return m_PresentQueueFamilyIndex; }
     [[nodiscard]] VkCommandPool GetCommandPool() const { return m_CommandPool; }
+    [[nodiscard]] VmaAllocator GetAllocator() const { return m_Allocator; }
+    [[nodiscard]] VulkanTextureResource& GetTexture(TextureHandle handle)
+    {
+        return m_ResourceManager->GetTexture(handle);
+    }
 
     void Shutdown();
 
@@ -50,6 +61,8 @@ private:
     U32 m_GraphicsQueueFamilyIndex = UINT32_MAX;
     U32 m_PresentQueueFamilyIndex = UINT32_MAX;
     VkCommandPool m_CommandPool = VK_NULL_HANDLE;
+    VmaAllocator m_Allocator = VK_NULL_HANDLE;
+    std::unique_ptr<ResourceManagerType> m_ResourceManager;
 };
 
 } // namespace gr::rhi

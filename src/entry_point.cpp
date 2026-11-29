@@ -15,6 +15,8 @@ RHI_BACKEND DefaultBackend()
     return RHI_BACKEND::D3D12;
 #elif defined(__APPLE__)
     return RHI_BACKEND::METAL;
+#elif defined(__linux__)
+    return RHI_BACKEND::VULKAN;
 #else
     return RHI_BACKEND::CPU;
 #endif
