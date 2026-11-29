@@ -9,20 +9,14 @@
 #include <SDL3/SDL_vulkan.h>
 
 #include "vulkan_rhi.h"
+#include "util/vulkan_util.h"
 
 namespace gr::rhi
 {
+using gr::util::CheckVk;
+
 namespace
 {
-
-void CheckVk(VkResult result, const char* operation)
-{
-    if (result != VK_SUCCESS)
-    {
-        throw std::runtime_error(std::string("Vulkan swapchain: ") + operation +
-            " failed with VkResult " + std::to_string(result));
-    }
-}
 
 VkSurfaceFormatKHR ChooseSurfaceFormat(const std::vector<VkSurfaceFormatKHR>& formats)
 {
