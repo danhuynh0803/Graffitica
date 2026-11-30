@@ -11,6 +11,33 @@ namespace gr::rhi
 {
 using gr::util::CheckVk;
 
+VkImageLayout ToVkImageLayout(ResourceState state)
+{
+    switch (state)
+    {
+    case ResourceState::Common:
+    case ResourceState::VertexBuffer:
+    case ResourceState::ConstantBuffer:
+    case ResourceState::IndexBuffer:
+    case ResourceState::UnorderedAccess:
+        return VK_IMAGE_LAYOUT_GENERAL;
+    case ResourceState::RenderTarget:
+        return VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+    case ResourceState::DepthWrite:
+        return VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+    case ResourceState::DepthRead:
+        return VK_IMAGE_LAYOUT_DEPTH_STENCIL_READ_ONLY_OPTIMAL;
+    case ResourceState::CopyDest:
+        return VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+    case ResourceState::CopySource:
+        return VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+    case ResourceState::Present:
+        return VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+    }
+
+    throw std::runtime_error("Vulkan: unsupported resource state");
+}
+
 namespace
 {
 
@@ -44,7 +71,6 @@ U32 GetFormatSize(GrFormat format)
     {
     case GrFormat::R8G8B8A8_UNORM:
     case GrFormat::R32_UINT:
-    case GrFormat::R32G32B32_SFLOAT:
     case GrFormat::D32_SFLOAT:
         return 4;
     case GrFormat::R8_UNORM:
@@ -56,6 +82,7 @@ U32 GetFormatSize(GrFormat format)
         return 8;
     case GrFormat::R32G32B32_UINT:
     case GrFormat::R32G32B32_SINT:
+    case GrFormat::R32G32B32_SFLOAT:
         return 12;
     case GrFormat::R32G32B32A32_UINT:
     case GrFormat::R32G32B32A32_SINT:

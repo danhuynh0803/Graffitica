@@ -15,6 +15,8 @@ class Vulkan_RHI;
 class VulkanCommandList;
 class VulkanSwapchain;
 
+[[nodiscard]] VkImageLayout ToVkImageLayout(ResourceState state);
+
 class VulkanBufferResource final : public RHIBufferResource
 {
 public:

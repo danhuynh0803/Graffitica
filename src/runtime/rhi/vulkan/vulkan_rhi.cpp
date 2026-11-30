@@ -155,6 +155,7 @@ Vulkan_RHI::Vulkan_RHI(SDL_Window* window)
 
         const std::span<const char* const> deviceExtensionNames = GetRequiredVulkanDeviceExtensions();
         std::vector<const char*> enabledDeviceExtensions;
+        bool unifiedImageLayoutsSupported = false;
         for (VkPhysicalDevice candidate : physicalDevices)
         {
             const std::vector<VkExtensionProperties> supportedExtensions = GetDeviceExtensions(candidate);
@@ -172,6 +173,9 @@ Vulkan_RHI::Vulkan_RHI(SDL_Window* window)
             VkPhysicalDeviceVulkan13Features candidateFeatures13{
                 VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_3_FEATURES
             };
+            VkPhysicalDeviceUnifiedImageLayoutsFeaturesKHR candidateUnifiedImageLayouts{
+                VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_UNIFIED_IMAGE_LAYOUTS_FEATURES_KHR
+            };
             VkPhysicalDeviceVulkan12Features candidateFeatures12{
                 VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES
             };
@@ -180,6 +184,7 @@ Vulkan_RHI::Vulkan_RHI(SDL_Window* window)
             };
             candidateFeatures.pNext = &candidateFeatures12;
             candidateFeatures12.pNext = &candidateFeatures13;
+            candidateFeatures13.pNext = &candidateUnifiedImageLayouts;
             vkGetPhysicalDeviceFeatures2(candidate, &candidateFeatures);
             if (!candidateFeatures12.timelineSemaphore ||
                 !candidateFeatures13.dynamicRendering  ||
@@ -215,6 +220,7 @@ Vulkan_RHI::Vulkan_RHI(SDL_Window* window)
             m_PhysicalDevice = candidate;
             m_GraphicsQueueFamilyIndex = *graphicsFamily;
             m_PresentQueueFamilyIndex = *presentFamily;
+            unifiedImageLayoutsSupported = candidateUnifiedImageLayouts.unifiedImageLayouts;
 
             // TODO create async compute queue later
             enabledDeviceExtensions.insert(enabledDeviceExtensions.end(),
@@ -261,6 +267,17 @@ Vulkan_RHI::Vulkan_RHI(SDL_Window* window)
         features13.dynamicRendering = VK_TRUE;
         features13.synchronization2 = VK_TRUE;
         features13.maintenance4 = VK_TRUE;
+        VkPhysicalDeviceUnifiedImageLayoutsFeaturesKHR unifiedImageLayoutsFeatures{
+            VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_UNIFIED_IMAGE_LAYOUTS_FEATURES_KHR
+        };
+        unifiedImageLayoutsFeatures.unifiedImageLayouts = unifiedImageLayoutsSupported ? VK_TRUE : VK_FALSE;
+        const bool unifiedImageLayoutsExtensionEnabled = std::any_of(
+            enabledDeviceExtensions.begin(), enabledDeviceExtensions.end(),
+            [](const char* extensionName)
+            {
+                return std::string(extensionName) == VK_KHR_UNIFIED_IMAGE_LAYOUTS_EXTENSION_NAME;
+            });
+        features13.pNext = unifiedImageLayoutsExtensionEnabled ? &unifiedImageLayoutsFeatures : nullptr;
         VkPhysicalDeviceVulkan12Features features12{
             VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES
         };
@@ -414,6 +431,7 @@ void Vulkan_RHI::ExecuteCommandList([[maybe_unused]] const RHICommandList& cmdli
     cbsi.deviceMask = 0;
 
     VkSubmitInfo2 si{};
+    si.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO_2;
     si.commandBufferInfoCount = 1;
     si.pCommandBufferInfos = &cbsi;
     CheckVk(vkQueueSubmit2(m_GraphicsQueue, 1, &si, nullptr), "vkQueueSubmit");
