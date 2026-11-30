@@ -447,6 +447,25 @@ VulkanTextureResource::VulkanTextureResource(Vulkan_RHI* rhi, const TextureDesc&
     }
 }
 
+VulkanTextureResource::VulkanTextureResource(
+    Vulkan_RHI* rhi,
+    VkImage image,
+    VkImageView imageView,
+    const TextureDesc& desc)
+    : m_Width(desc.width),
+      m_Height(desc.height),
+      m_Format(desc.eFormat),
+      m_RHI(rhi),
+      m_Image(image),
+      m_ImageView(imageView),
+      m_OwnsImage(false),
+      m_OwnsImageView(false)
+{
+    if (!m_RHI || image == VK_NULL_HANDLE || imageView == VK_NULL_HANDLE ||
+        m_Width == 0 || m_Height == 0)
+        throw std::runtime_error("Vulkan: importing a texture requires valid swapchain image resources");
+}
+
 VulkanTextureResource::~VulkanTextureResource()
 {
     Release();
@@ -460,7 +479,9 @@ VulkanTextureResource::VulkanTextureResource(VulkanTextureResource&& other) noex
       m_Image(std::exchange(other.m_Image, VK_NULL_HANDLE)),
       m_ImageView(std::exchange(other.m_ImageView, VK_NULL_HANDLE)),
       m_Allocation(std::exchange(other.m_Allocation, VK_NULL_HANDLE)),
-      m_CurrentLayout(std::exchange(other.m_CurrentLayout, VK_IMAGE_LAYOUT_UNDEFINED))
+      m_CurrentLayout(std::exchange(other.m_CurrentLayout, VK_IMAGE_LAYOUT_UNDEFINED)),
+      m_OwnsImage(std::exchange(other.m_OwnsImage, false)),
+      m_OwnsImageView(std::exchange(other.m_OwnsImageView, false))
 {
 }
 
@@ -477,17 +498,24 @@ VulkanTextureResource& VulkanTextureResource::operator=(VulkanTextureResource&& 
         m_ImageView = std::exchange(other.m_ImageView, VK_NULL_HANDLE);
         m_Allocation = std::exchange(other.m_Allocation, VK_NULL_HANDLE);
         m_CurrentLayout = std::exchange(other.m_CurrentLayout, VK_IMAGE_LAYOUT_UNDEFINED);
+        m_OwnsImage = std::exchange(other.m_OwnsImage, false);
+        m_OwnsImageView = std::exchange(other.m_OwnsImageView, false);
     }
     return *this;
 }
 
 void VulkanTextureResource::Release() noexcept
 {
-    if (m_RHI && m_RHI->GetDevice() != VK_NULL_HANDLE && m_ImageView != VK_NULL_HANDLE)
+    if (m_OwnsImageView && m_RHI && m_RHI->GetDevice() != VK_NULL_HANDLE && m_ImageView != VK_NULL_HANDLE)
         vkDestroyImageView(m_RHI->GetDevice(), m_ImageView, nullptr);
-    if (m_RHI && m_RHI->GetAllocator() != VK_NULL_HANDLE && m_Image != VK_NULL_HANDLE)
+    if (m_OwnsImage && m_RHI && m_RHI->GetAllocator() != VK_NULL_HANDLE && m_Image != VK_NULL_HANDLE)
         vmaDestroyImage(m_RHI->GetAllocator(), m_Image, m_Allocation);
 
+    Invalidate();
+}
+
+void VulkanTextureResource::Invalidate() noexcept
+{
     m_Width = 0;
     m_Height = 0;
     m_Format = GrFormat::UNDEFINED;
@@ -496,6 +524,8 @@ void VulkanTextureResource::Release() noexcept
     m_ImageView = VK_NULL_HANDLE;
     m_Allocation = VK_NULL_HANDLE;
     m_CurrentLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+    m_OwnsImage = false;
+    m_OwnsImageView = false;
 }
 
 } // namespace gr::rhi

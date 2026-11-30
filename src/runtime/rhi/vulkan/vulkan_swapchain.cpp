@@ -198,6 +198,17 @@ void VulkanSwapchain::CreateSwapchainResources()
         viewInfo.subresourceRange.layerCount = 1;
         CheckVk(vkCreateImageView(m_RHI->GetDevice(), &viewInfo, nullptr, &m_ImageViews[i]),
             "vkCreateImageView");
+
+        const TextureDesc textureDesc{
+            .width = extent.width,
+            .height = extent.height,
+            .eFormat = m_SwapchainFormat,
+            .eResourceType = DescriptorResourceType::RenderTarget,
+            .pSamplerDesc = nullptr,
+            .pDataSrc = nullptr
+        };
+        m_PresentResourceHandles.push_back(m_RHI->ImportTexture(
+            VulkanTextureResource(m_RHI, m_Images[i], m_ImageViews[i], textureDesc)));
     }
 
     m_ImageInitialized.assign(m_Images.size(), false);
@@ -210,6 +221,10 @@ void VulkanSwapchain::CreateSwapchainResources()
 
 void VulkanSwapchain::DestroySwapchainResources()
 {
+    for (TextureHandle handle : m_PresentResourceHandles)
+        m_RHI->ReleaseTexture(handle);
+    m_PresentResourceHandles.clear();
+
     if (m_RHI && m_RHI->GetDevice() != VK_NULL_HANDLE)
     {
         for (VkImageView view : m_ImageViews)

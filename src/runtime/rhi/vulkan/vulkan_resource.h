@@ -53,6 +53,11 @@ class VulkanTextureResource final
 public:
     VulkanTextureResource() = delete;
     VulkanTextureResource(Vulkan_RHI* rhi, const TextureDesc& desc);
+    VulkanTextureResource(
+        Vulkan_RHI* rhi,
+        VkImage image,
+        VkImageView imageView,
+        const TextureDesc& desc);
     ~VulkanTextureResource();
 
     VulkanTextureResource(const VulkanTextureResource&) = delete;
@@ -74,12 +79,15 @@ public:
 
 private:
     void Release() noexcept;
+    void Invalidate() noexcept;
 
     Vulkan_RHI* m_RHI = nullptr;
     VkImage m_Image = VK_NULL_HANDLE;
     VkImageView m_ImageView = VK_NULL_HANDLE;
     VmaAllocation m_Allocation = VK_NULL_HANDLE;
     VkImageLayout m_CurrentLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+    bool m_OwnsImage = true;
+    bool m_OwnsImageView = true;
 };
 
 } // namespace gr::rhi

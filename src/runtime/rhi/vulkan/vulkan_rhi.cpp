@@ -3,6 +3,7 @@
 #include <optional>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <SDL3/SDL_vulkan.h>
@@ -391,6 +392,23 @@ TextureHandle Vulkan_RHI::CreateTexture(const TextureDesc& desc)
         throw std::runtime_error("Vulkan: texture creation requested before device initialization");
 
     return m_ResourceManager->CreateTexture(desc);
+}
+
+TextureHandle Vulkan_RHI::ImportTexture(VulkanTextureResource&& resource)
+{
+    if (!m_ResourceManager)
+        throw std::runtime_error("Vulkan: texture import requested before device initialization");
+
+    return m_ResourceManager->ImportTexture(std::move(resource));
+}
+
+void Vulkan_RHI::ReleaseTexture(TextureHandle handle)
+{
+    if (!m_ResourceManager)
+        return;
+
+    m_ResourceManager->GetTexture(handle).Invalidate();
+    m_ResourceManager->FreeTexture(handle);
 }
 
 GraphicsPipelineHandle Vulkan_RHI::CreateGraphicsPipeline(

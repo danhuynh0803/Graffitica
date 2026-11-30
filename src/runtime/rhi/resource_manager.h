@@ -37,6 +37,11 @@ public:
         return TextureHandle{m_TexturePool.Import(std::move(resource))};
     }
 
+    void FreeTexture(TextureHandle handle)
+    {
+        m_TexturePool.Free(static_cast<U32>(handle.Value()));
+    }
+
     [[nodiscard]] GraphicsPipelineHandle CreateGraphicsPipeline(
         const GraphicsPipelineDesc& desc)
     {

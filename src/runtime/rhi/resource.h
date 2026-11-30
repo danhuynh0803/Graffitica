@@ -3,6 +3,7 @@
 #include <memory>
 #include <vector>
 #include <compare>
+#include <limits>
 #include "core/types.h"
 #include "rhi/formats.h"
 #include "developer/profiler/profiler.h"
@@ -82,7 +83,7 @@ public:
     constexpr auto operator<=>(const RHIHandle&) const = default;
 
 private:
-    U64 m_Value = 0;
+    U64 m_Value = std::numeric_limits<U64>::max();
 };
 
 struct BufferHandleTag;

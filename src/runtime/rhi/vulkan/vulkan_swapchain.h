@@ -27,7 +27,7 @@ public:
     [[nodiscard]] U32 GetCurrentBackBufferIndex() const override { return m_CurrentImageIndex; }
     [[nodiscard]] U32 GetFrameCount() const override { return FramesInFlight; }
     [[nodiscard]] U32 GetCurrentFrameSlotIndex() const override { return m_CurrentFrameSlot; }
-    [[nodiscard]] TextureHandle GetCurrentFrameResourceHandle() override { return {}; }
+    [[nodiscard]] TextureHandle GetCurrentFrameResourceHandle() override { return m_PresentResourceHandles.at(m_CurrentImageIndex); }
 
     [[nodiscard]] VkSwapchainKHR GetNativeSwapchain() const { return m_Swapchain; }
     [[nodiscard]] VkImage GetImage(U32 index) const { return m_Images.at(index); }

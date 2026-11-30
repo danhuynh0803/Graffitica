@@ -42,6 +42,8 @@ public:
 
     [[nodiscard]] BufferHandle CreateBuffer(const BufferDesc& desc) override;
     [[nodiscard]] TextureHandle CreateTexture(const TextureDesc& desc) override;
+    [[nodiscard]] TextureHandle ImportTexture(VulkanTextureResource&& resource);
+    void ReleaseTexture(TextureHandle handle);
     [[nodiscard]] GraphicsPipelineHandle CreateGraphicsPipeline(const GraphicsPipelineDesc& desc) override;
     [[nodiscard]] ComputePipelineHandle CreateComputePipeline(const ComputePipelineDesc& desc) override;
     [[nodiscard]] RHIBufferResource* GetResource(BufferHandle handle) override;
