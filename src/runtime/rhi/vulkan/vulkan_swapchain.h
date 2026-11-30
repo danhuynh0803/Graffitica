@@ -25,6 +25,8 @@ public:
     void Present() override;
     void Resize(U32 width, U32 height);
     [[nodiscard]] U32 GetCurrentBackBufferIndex() const override { return m_CurrentImageIndex; }
+    [[nodiscard]] U32 GetFrameCount() const override { return FramesInFlight; }
+    [[nodiscard]] U32 GetCurrentFrameSlotIndex() const override { return m_CurrentFrameSlot; }
     [[nodiscard]] TextureHandle GetCurrentFrameResourceHandle() override { return {}; }
 
     [[nodiscard]] VkSwapchainKHR GetNativeSwapchain() const { return m_Swapchain; }

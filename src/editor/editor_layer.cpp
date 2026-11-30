@@ -47,7 +47,7 @@ namespace
     ShaderCompilerModule gShaderCompilerModule {};
 
     rhi::RHIContext* pRHI;
-    rhi::RHICommandList gCmdlist;
+    std::vector<rhi::RHICommandList> gFrameCommandLists;
     TextureHandle gDepthBufferHndl;
     BufferHandle positionVB;
     BufferHandle colorVB;
@@ -190,7 +190,10 @@ EditorLayer::EditorLayer(const std::string& name)
     pSwapchain = pGfxContext->GetSwapchain();
     
     pRHI = pGfxContext->GetRHIContext();
-    gCmdlist = pRHI->CreateCommandList(rhi::CommandListType::GRAPHICS);
+    const U32 frameCount = pSwapchain->GetFrameCount();
+    gFrameCommandLists.reserve(frameCount);
+    for (U32 frame = 0; frame < frameCount; ++frame)
+        gFrameCommandLists.push_back(pRHI->CreateCommandList(rhi::CommandListType::GRAPHICS));
 
     pBoxModel = std::make_unique<Mesh>(MODEL_PATH + "BoxTextured/glTF/BoxTextured.gltf");
     pModel1 = std::make_unique<Mesh>(MODEL_PATH + "DamagedHelmet/glTF/DamagedHelmet.gltf");
@@ -418,8 +421,10 @@ void EditorLayer::OnUpdate(double dt)
     gCameraData.viewProjection =  gCameraData.projection * gCameraData.view;
     pCameraConstantBuffer->SetData(&gCameraData, sizeof(CameraData));
 
+    const U32 frameSlot = pSwapchain->GetCurrentFrameSlotIndex();
+    auto& cmdlist = gFrameCommandLists.at(frameSlot);
     auto backBufferHndl = pSwapchain->GetCurrentFrameResourceHandle();
-    
+
     ViewportDesc viewportDesc{
         .x = 0.,
         .y = 0.,
@@ -437,33 +442,33 @@ void EditorLayer::OnUpdate(double dt)
     };
 
     // TODO later replace with RenderGraph/RenderPass
-    gCmdlist->BeginRecording();
+    cmdlist->BeginRecording();
 
     // TODO begin renderpass should handle the clearing
     // but still keep flexibility of separate clear commands
-    gCmdlist->BeginRenderPass(
+    cmdlist->BeginRenderPass(
     {
         .numColorAttachments = 1,
         .colorAttachments = {backBufferHndl},
         .depthAttachment = gDepthBufferHndl
     });
 
-    gCmdlist->TransitionResource(backBufferHndl, ResourceState::Present, ResourceState::RenderTarget);
+    cmdlist->TransitionResource(backBufferHndl, ResourceState::Present, ResourceState::RenderTarget);
 
-    gCmdlist->SetRenderTargets(1, &backBufferHndl, gDepthBufferHndl);
+    cmdlist->SetRenderTargets(1, &backBufferHndl, gDepthBufferHndl);
 
-    //gCmdlist->ClearColor(backBufferHndl, { .4, .5, .7, 1.0 });
-    gCmdlist->ClearColor(backBufferHndl, { .7, .7, .7, 1.0 });
+    //cmdlist->ClearColor(backBufferHndl, { .4, .5, .7, 1.0 });
+    cmdlist->ClearColor(backBufferHndl, { .7, .7, .7, 1.0 });
 
-    gCmdlist->ClearDepth(gDepthBufferHndl, 1.0f);
+    cmdlist->ClearDepth(gDepthBufferHndl, 1.0f);
     // TODO Separate rootsig/pipelinelayout setting from SetPipeline call
     //m_commandList->SetGraphicsRootSignature(m_rootSignature.Get());
-    gCmdlist->SetViewport(viewportDesc);
-    gCmdlist->SetScissor(scissorRect);
-    gCmdlist->SetPipeline(gPipelineHandle);
-    gCmdlist->SetDescriptorTable(rhi::PipelineBindPoint::Graphics, gCameraConstantBuffer, 0);
+    cmdlist->SetViewport(viewportDesc);
+    cmdlist->SetScissor(scissorRect);
+    cmdlist->SetPipeline(gPipelineHandle);
+    cmdlist->SetDescriptorTable(rhi::PipelineBindPoint::Graphics, gCameraConstantBuffer, 0);
 
-    pRegistry->ForEach<TransformComponent, RenderableComponent>([=]
+    pRegistry->ForEach<TransformComponent, RenderableComponent>([&]
     (TransformComponent& t, const RenderableComponent& r) {
         // translate each instance
         vec3f newPos = t.position + vec3f(sin(totalTime), cos(totalTime), 0.f);
@@ -471,28 +476,28 @@ void EditorLayer::OnUpdate(double dt)
         mat44 modelMatrix = Mat44Identity();
         scale(modelMatrix, t.scale);
         translate(modelMatrix, newPos);
-        gCmdlist->SetRootConstants(rhi::PipelineBindPoint::Graphics, &modelMatrix, sizeof(modelMatrix)/4, 2, 0);
+        cmdlist->SetRootConstants(rhi::PipelineBindPoint::Graphics, &modelMatrix, sizeof(modelMatrix)/4, 2, 0);
         
         auto pMesh = r.pMesh;
         auto position = pMesh->GetBuffer(MeshAttribute::POSITION);
         auto normal = pMesh->GetBuffer(MeshAttribute::NORMAL);
         auto texcoord = pMesh->GetBuffer(MeshAttribute::TEXCOORD);
         BufferHandle vertexBuffers[] = { position, normal, texcoord };
-        gCmdlist->SetVertexBuffers(sizeof(vertexBuffers)/sizeof(vertexBuffers[0]), vertexBuffers);
-        gCmdlist->SetIndexBuffer(pMesh->GetBuffer(MeshAttribute::INDICES));
-        gCmdlist->DrawIndexedInstanced(pMesh->GetMeshAttributes().indices.size(), 1, 0, 0, 0);
+        cmdlist->SetVertexBuffers(sizeof(vertexBuffers)/sizeof(vertexBuffers[0]), vertexBuffers);
+        cmdlist->SetIndexBuffer(pMesh->GetBuffer(MeshAttribute::INDICES));
+        cmdlist->DrawIndexedInstanced(pMesh->GetMeshAttributes().indices.size(), 1, 0, 0, 0);
     });
 
-    gCmdlist->EndRenderPass();
+    cmdlist->EndRenderPass();
 
-    gCmdlist->TransitionResource(backBufferHndl, ResourceState::RenderTarget, ResourceState::Present);
-
-    gCmdlist->EndRecording();
+    cmdlist->TransitionResource(backBufferHndl, ResourceState::RenderTarget, ResourceState::Present);
     
-    pRHI->ExecuteCommandList(gCmdlist);
+    cmdlist->EndRecording();
     
-    //rhi::DispatchRays(gCmdlist, pSwapchain->GetWidth(), pSwapchain->GetHeight(), 1);
-    //gCmdlist->DrawIndexedInstanced(model.m_MeshData->GetIndices().size(), 1, 0, 0, 0);
+    pRHI->ExecuteCommandList(cmdlist);
+    
+    //rhi::DispatchRays(*cmdlist, pSwapchain->GetWidth(), pSwapchain->GetHeight(), 1);
+    //cmdlist->DrawIndexedInstanced(model.m_MeshData->GetIndices().size(), 1, 0, 0, 0);
 
     pRHI->Present(pSwapchain);
 

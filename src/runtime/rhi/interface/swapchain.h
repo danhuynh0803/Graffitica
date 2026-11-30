@@ -33,6 +33,7 @@ public:
     U32 GetWidth()  const { return m_Width; }
     U32 GetHeight() const { return m_Height; }
     U32 GetImageCount() const { return m_ImageCount; }
+    [[nodiscard]] virtual U32 GetFrameCount() const { return m_ImageCount; }
     
     TextureHandle GetFrameResourceHandle(int i) {
         return m_PresentResourceHandles.at(i);
@@ -40,6 +41,7 @@ public:
 
 public:
     virtual U32 GetCurrentBackBufferIndex() const { return m_CurrentFrameIndex; }
+    [[nodiscard]] virtual U32 GetCurrentFrameSlotIndex() const { return GetCurrentBackBufferIndex(); }
     virtual TextureHandle GetCurrentFrameResourceHandle() {
         return m_PresentResourceHandles.at(m_CurrentFrameIndex);
     }
