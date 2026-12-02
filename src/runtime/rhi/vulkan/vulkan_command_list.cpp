@@ -1,4 +1,7 @@
 #include "vulkan_command_list.h"
+
+#include <stdexcept>
+
 #include "vulkan_rhi.h"
 #include "util/vulkan_util.h"
 
@@ -64,14 +67,41 @@ void VulkanCommandList::SetRenderTargets(
 {
 }
 
-void VulkanCommandList::SetVertexBuffers(
-    [[maybe_unused]] U32 numViews,
-    [[maybe_unused]] BufferHandle views[])
+void VulkanCommandList::SetVertexBuffers(U32 numViews, BufferHandle views[])
 {
+    VkBuffer buffers[numViews];
+    VkDeviceSize offsets[numViews];
+    // TODO gotta simplify this API on getting back the native api buffer resource
+    for (int i = 0; i < numViews; ++i) {
+        const auto* resource = static_cast<VulkanBufferResource*>(m_RHI->GetResource(views[i]));
+        buffers[i] = resource->GetNativeBuffer();
+        offsets[i] = 0;
+    }
+    
+    vkCmdBindVertexBuffers2(m_CommandBuffer, 0, numViews, buffers, offsets, nullptr, nullptr);
 }
 
-void VulkanCommandList::SetIndexBuffer([[maybe_unused]] BufferHandle indexBuffer)
+void VulkanCommandList::SetIndexBuffer(BufferHandle indexBuffer)
 {
+    const auto resource = static_cast<VulkanBufferResource*>(m_RHI->GetResource(indexBuffer));
+    
+    // Convert GrFormat to VkIndexType and limit Index formats to just R16/R32
+    VkIndexType indexType;
+    switch (resource->m_Format)
+    {
+    case GrFormat::R16_UINT:
+        indexType = VK_INDEX_TYPE_UINT16;
+        break;
+    case GrFormat::R32_UINT:
+        indexType = VK_INDEX_TYPE_UINT32;
+        break;
+    default:
+        throw std::runtime_error("Vulkan: index buffer format must be R16_UINT or R32_UINT");
+    }
+
+    vkCmdBindIndexBuffer(m_CommandBuffer, resource->GetNativeBuffer(), 0, indexType);
+    // TODO V2 throws error, some param invalid? Revisit after finishing vk buffer impl
+    //vkCmdBindIndexBuffer2(m_CommandBuffer, resource->GetNativeBuffer(), 0 /*offset*/, resource->GetSize(), indexType);
 }
 
 void VulkanCommandList::SetPipeline([[maybe_unused]] GraphicsPipelineHandle handle)

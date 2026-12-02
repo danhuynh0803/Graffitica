@@ -46,6 +46,10 @@ private:
     VmaAllocation m_Allocation = VK_NULL_HANDLE;
     void* m_MappedData = nullptr;
     VkDeviceSize m_Size = 0;
+    U32 m_StrideInBytes = 0;
+    U32 m_UsageFlags = 0;
+    BufferResourceType m_ResourceType = BufferResourceType::VertexBuffer;
+    GrFormat m_Format = GrFormat::UNDEFINED;
 };
 
 class VulkanTextureResource final

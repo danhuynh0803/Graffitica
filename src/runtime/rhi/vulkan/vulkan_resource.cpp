@@ -269,7 +269,14 @@ void UploadTextureData(
 
 VulkanBufferResource::VulkanBufferResource(Vulkan_RHI* rhi, const BufferDesc& desc)
     : m_RHI(rhi),
-      m_Size(desc.sizeInBytes)
+      m_Buffer(VK_NULL_HANDLE),
+      m_Allocation(VK_NULL_HANDLE),
+      m_MappedData(nullptr),
+      m_Size(desc.sizeInBytes),
+      m_StrideInBytes(desc.strideInBytes),
+      m_UsageFlags(desc.usageFlags),
+      m_ResourceType(desc.eResourceType),
+      m_Format(desc.eFormat)
 {
     if (!m_RHI || m_RHI->GetAllocator() == VK_NULL_HANDLE)
         throw std::runtime_error("Vulkan: buffer creation requires an initialized VMA allocator");
@@ -344,7 +351,11 @@ VulkanBufferResource::VulkanBufferResource(VulkanBufferResource&& other) noexcep
       m_Buffer(std::exchange(other.m_Buffer, VK_NULL_HANDLE)),
       m_Allocation(std::exchange(other.m_Allocation, VK_NULL_HANDLE)),
       m_MappedData(std::exchange(other.m_MappedData, nullptr)),
-      m_Size(std::exchange(other.m_Size, 0))
+      m_Size(std::exchange(other.m_Size, 0)),
+      m_StrideInBytes(std::exchange(other.m_StrideInBytes, 0)),
+      m_UsageFlags(std::exchange(other.m_UsageFlags, 0)),
+      m_ResourceType(std::exchange(other.m_ResourceType, BufferResourceType::VertexBuffer)),
+      m_Format(std::exchange(other.m_Format, GrFormat::UNDEFINED))
 {
 }
 
@@ -358,6 +369,10 @@ VulkanBufferResource& VulkanBufferResource::operator=(VulkanBufferResource&& oth
         m_Allocation = std::exchange(other.m_Allocation, VK_NULL_HANDLE);
         m_MappedData = std::exchange(other.m_MappedData, nullptr);
         m_Size = std::exchange(other.m_Size, 0);
+        m_StrideInBytes = std::exchange(other.m_StrideInBytes, 0);
+        m_UsageFlags = std::exchange(other.m_UsageFlags, 0);
+        m_ResourceType = std::exchange(other.m_ResourceType, BufferResourceType::VertexBuffer);
+        m_Format = std::exchange(other.m_Format, GrFormat::UNDEFINED);
     }
     return *this;
 }
@@ -370,6 +385,10 @@ void VulkanBufferResource::Release() noexcept
     m_Allocation = VK_NULL_HANDLE;
     m_MappedData = nullptr;
     m_Size = 0;
+    m_StrideInBytes = 0;
+    m_UsageFlags = 0;
+    m_ResourceType = BufferResourceType::VertexBuffer;
+    m_Format = GrFormat::UNDEFINED;
     m_RHI = nullptr;
 }
 
