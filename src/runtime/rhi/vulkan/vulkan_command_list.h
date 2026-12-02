@@ -23,28 +23,47 @@ public:
     void BeginRecording() override;
     void EndRecording() override;
 
-    void BeginRenderPass(const RenderPassDesc&) override;
+    void BeginRenderPass(const RenderPassDesc& desc) override;
     void EndRenderPass() override;
 
-    void SetViewport(const ViewportDesc&) override;
-    void SetScissor(const Rect2D&) override;
-    void SetRenderTargets(U32, TextureHandle[], TextureHandle) override;
+    void SetViewport(const ViewportDesc& desc) override;
+    void SetScissor(const Rect2D& rect) override;
+    void SetRenderTargets(
+        U32 numViews,
+        TextureHandle views[],
+        TextureHandle depth) override;
 
-    void SetVertexBuffers(U32, BufferHandle[]) override;
-    void SetIndexBuffer(BufferHandle) override;
-    void SetPipeline(GraphicsPipelineHandle) override;
-    void SetPipeline(ComputePipelineHandle) override;
-    void SetRootConstants(PipelineBindPoint, void*, size_t, U32, U32) override;
-    void SetDescriptorTable(PipelineBindPoint, BufferHandle, U32) override;
+    void SetVertexBuffers(U32 numViews, BufferHandle views[]) override;
+    void SetIndexBuffer(BufferHandle indexBuffer) override;
+    void SetPipeline(GraphicsPipelineHandle handle) override;
+    void SetPipeline(ComputePipelineHandle handle) override;
+    void SetRootConstants(
+        PipelineBindPoint point,
+        void* data,
+        size_t numBytes,
+        U32 bindIndex,
+        U32 offset) override;
+    void SetDescriptorTable(
+        PipelineBindPoint point,
+        BufferHandle bufferHandle,
+        U32 bindIndex) override;
 
-    void ClearColor(TextureHandle, const vec4f&) override;
-    void ClearDepth(TextureHandle, float) override;
-    void DrawIndexedInstanced(U32, U32, U32, int, U32) override;
+    void ClearColor(TextureHandle resource, const vec4f& color) override;
+    void ClearDepth(TextureHandle resource, float clearDepth) override;
+    void DrawIndexedInstanced(
+        U32 indexCount,
+        U32 instanceCount,
+        U32 startIndexLocation,
+        int baseVertexLocation,
+        U32 startInstanceLocation) override;
 
-    void Dispatch(U32, U32, U32) override;
-    void DispatchRays(U32, U32, U32) override;
+    void Dispatch(U32 groupCountX, U32 groupCountY, U32 groupCountZ) override;
+    void DispatchRays(U32 width, U32 height, U32 depth) override;
 
-    void TransitionResource(TextureHandle, ResourceState, ResourceState) override;
+    void TransitionResource(
+        TextureHandle resource,
+        ResourceState oldState,
+        ResourceState newState) override;
 
 private:
     Vulkan_RHI* m_RHI = nullptr;

@@ -16,7 +16,7 @@ VulkanCommandList::VulkanCommandList(Vulkan_RHI& rhi, CommandListType type)
     ci.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
     ci.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
 
-    CheckVk(vkAllocateCommandBuffers(rhi.GetDevice(), &ci, &m_CommandBuffer));
+    CheckVk(vkAllocateCommandBuffers(rhi.GetDevice(), &ci, &m_CommandBuffer), "vkAllocateCommandBuffer");
 }
 
 VulkanCommandList::~VulkanCommandList() = default;
@@ -38,7 +38,7 @@ void VulkanCommandList::EndRecording()
     CheckVk(vkEndCommandBuffer(m_CommandBuffer), "vkEndCommandBuffer");
 }
 
-void VulkanCommandList::BeginRenderPass(const RenderPassDesc&)
+void VulkanCommandList::BeginRenderPass([[maybe_unused]] const RenderPassDesc& desc)
 {
     VkRenderPassBeginInfo rpInfo{};
 
@@ -49,45 +49,58 @@ void VulkanCommandList::EndRenderPass()
 {
 }
 
-void VulkanCommandList::SetViewport(const ViewportDesc&)
+void VulkanCommandList::SetViewport([[maybe_unused]] const ViewportDesc& desc)
 {
 }
 
-void VulkanCommandList::SetScissor(const Rect2D&)
+void VulkanCommandList::SetScissor([[maybe_unused]] const Rect2D& rect)
 {
 }
 
-void VulkanCommandList::SetRenderTargets(U32, TextureHandle[], TextureHandle)
+void VulkanCommandList::SetRenderTargets(
+    [[maybe_unused]] U32 numViews,
+    [[maybe_unused]] TextureHandle views[],
+    [[maybe_unused]] TextureHandle depth)
 {
 }
 
-void VulkanCommandList::SetVertexBuffers(U32, BufferHandle[])
+void VulkanCommandList::SetVertexBuffers(
+    [[maybe_unused]] U32 numViews,
+    [[maybe_unused]] BufferHandle views[])
 {
 }
 
-void VulkanCommandList::SetIndexBuffer(BufferHandle)
+void VulkanCommandList::SetIndexBuffer([[maybe_unused]] BufferHandle indexBuffer)
 {
 }
 
-void VulkanCommandList::SetPipeline(GraphicsPipelineHandle)
+void VulkanCommandList::SetPipeline([[maybe_unused]] GraphicsPipelineHandle handle)
 {
 }
 
-void VulkanCommandList::SetPipeline(ComputePipelineHandle)
+void VulkanCommandList::SetPipeline([[maybe_unused]] ComputePipelineHandle handle)
 {
 }
 
-void VulkanCommandList::SetRootConstants(PipelineBindPoint, void*, size_t, U32, U32)
+void VulkanCommandList::SetRootConstants(
+    [[maybe_unused]] PipelineBindPoint point,
+    [[maybe_unused]] void* data,
+    [[maybe_unused]] size_t numBytes,
+    [[maybe_unused]] U32 bindIndex,
+    [[maybe_unused]] U32 offset)
 {
 }
 
-void VulkanCommandList::SetDescriptorTable(PipelineBindPoint, BufferHandle, U32)
+void VulkanCommandList::SetDescriptorTable(
+    [[maybe_unused]] PipelineBindPoint point,
+    [[maybe_unused]] BufferHandle bufferHandle,
+    [[maybe_unused]] U32 bindIndex)
 {
 }
 
-void VulkanCommandList::ClearColor(TextureHandle handle, const vec4f& color)
+void VulkanCommandList::ClearColor(TextureHandle resource, const vec4f& color)
 {
-    auto& image = m_RHI->GetTexture(handle);
+    auto& image = m_RHI->GetTexture(resource);
     VkImageSubresourceRange range{
         .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
         .baseMipLevel = 0,
@@ -103,9 +116,9 @@ void VulkanCommandList::ClearColor(TextureHandle handle, const vec4f& color)
     vkCmdClearColorImage(m_CommandBuffer, image.m_Image, image.m_CurrentLayout, &clearColor, 1, &range);
 }
 
-void VulkanCommandList::ClearDepth(TextureHandle handle, float depth)
+void VulkanCommandList::ClearDepth(TextureHandle resource, float clearDepth)
 {
-    auto& image = m_RHI->GetTexture(handle);
+    auto& image = m_RHI->GetTexture(resource);
     VkImageSubresourceRange range{
         .aspectMask = VK_IMAGE_ASPECT_DEPTH_BIT, //| VK_IMAGE_ASPECT_STENCIL_BIT,
         .baseMipLevel = 0,
@@ -115,28 +128,45 @@ void VulkanCommandList::ClearDepth(TextureHandle handle, float depth)
     };
     
     VkClearDepthStencilValue clear{
-        .depth = depth,
+        .depth = clearDepth,
         .stencil = 0 // TODO convert ClearDepth to ClearDepthStencil later
     };
 
     vkCmdClearDepthStencilImage(m_CommandBuffer, image.m_Image, image.m_CurrentLayout, &clear, 1, &range);
 }
 
-void VulkanCommandList::DrawIndexedInstanced(U32, U32, U32, int, U32)
+void VulkanCommandList::DrawIndexedInstanced(
+    U32 indexCount,
+    U32 instanceCount,
+    U32 startIndexLocation,
+    int baseVertexLocation,
+    U32 startInstanceLocation)
+{
+    vkCmdDrawIndexed(m_CommandBuffer, indexCount, instanceCount, startIndexLocation,
+        baseVertexLocation, startInstanceLocation);
+}
+
+void VulkanCommandList::Dispatch(
+    [[maybe_unused]] U32 groupCountX,
+    [[maybe_unused]] U32 groupCountY,
+    [[maybe_unused]] U32 groupCountZ)
+{
+
+}
+
+void VulkanCommandList::DispatchRays(
+    [[maybe_unused]] U32 width,
+    [[maybe_unused]] U32 height,
+    [[maybe_unused]] U32 depth)
 {
 }
 
-void VulkanCommandList::Dispatch(U32, U32, U32)
+void VulkanCommandList::TransitionResource(
+    TextureHandle resource,
+    ResourceState oldState,
+    ResourceState newState)
 {
-}
-
-void VulkanCommandList::DispatchRays(U32, U32, U32)
-{
-}
-
-void VulkanCommandList::TransitionResource(TextureHandle handle, ResourceState oldState, ResourceState newState)
-{
-    auto& resource = m_RHI->GetTexture(handle);
+    auto& texture = m_RHI->GetTexture(resource);
     
     VkImageMemoryBarrier2 outputBarrier {
         .sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
@@ -146,7 +176,7 @@ void VulkanCommandList::TransitionResource(TextureHandle handle, ResourceState o
         .dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
         .oldLayout = ToVkImageLayout(oldState),
         .newLayout = ToVkImageLayout(newState),
-        .image = resource.m_Image,
+        .image = texture.m_Image,
         .subresourceRange {.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT, .levelCount = 1, .layerCount = 1}
     };
     
