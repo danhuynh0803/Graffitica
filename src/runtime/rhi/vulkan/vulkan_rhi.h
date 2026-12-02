@@ -6,7 +6,9 @@
 
 #include "rhi/interface/rhi.h"
 #include "rhi/resource_manager.h"
-#include "vulkan_resource.h"
+#include "vulkan_buffer.h"
+#include "vulkan_graphics_pipeline.h"
+#include "vulkan_texture.h"
 
 namespace gr::rhi
 {
@@ -15,7 +17,7 @@ class Vulkan_RHI final : public RHIContext
 {
 public:
     using ResourceManagerType = ResourceManager<Vulkan_RHI, VulkanBufferResource,
-        VulkanTextureResource, RHIGraphicsPipeline>;
+        VulkanTextureResource, VulkanGraphicsPipeline>;
 
     explicit Vulkan_RHI(SDL_Window* window);
     ~Vulkan_RHI() override;
@@ -38,6 +40,10 @@ public:
         return m_ResourceManager->GetTexture(handle);
     }
 
+    [[nodiscard]] VulkanGraphicsPipeline& GetPipeline(GraphicsPipelineHandle handle)
+    {
+        return m_ResourceManager->GetGraphicsPipeline(handle);
+    }
     void Shutdown();
 
     [[nodiscard]] BufferHandle CreateBuffer(const BufferDesc& desc) override;

@@ -414,12 +414,16 @@ void Vulkan_RHI::ReleaseTexture(TextureHandle handle)
 GraphicsPipelineHandle Vulkan_RHI::CreateGraphicsPipeline(
     [[maybe_unused]] const GraphicsPipelineDesc& desc)
 {
-    return {};
+    if (!m_ResourceManager)
+        throw std::runtime_error("Vulkan: pipeline creation requested before device initialization");
+
+    return m_ResourceManager->CreateGraphicsPipeline(desc);
 }
 
 ComputePipelineHandle Vulkan_RHI::CreateComputePipeline(
     [[maybe_unused]] const ComputePipelineDesc& desc)
 {
+    // TODO
     return {};
 }
 
