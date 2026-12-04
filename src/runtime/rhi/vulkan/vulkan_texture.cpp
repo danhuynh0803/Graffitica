@@ -10,6 +10,8 @@
 namespace gr::rhi
 {
 using gr::util::CheckVk;
+using gr::util::GetFormatSize;
+using gr::util::ToVkFormat;
 
 VkImageLayout ToVkImageLayout(ResourceState state)
 {
@@ -40,60 +42,6 @@ VkImageLayout ToVkImageLayout(ResourceState state)
 
 namespace
 {
-
-VkFormat ToVkFormat(GrFormat format)
-{
-    switch (format)
-    {
-    case GrFormat::R8G8B8A8_UNORM:      return VK_FORMAT_R8G8B8A8_UNORM;
-    case GrFormat::R8_UNORM:            return VK_FORMAT_R8_UNORM;
-    case GrFormat::R8_SNORM:            return VK_FORMAT_R8_SNORM;
-    case GrFormat::R16_UINT:            return VK_FORMAT_R16_UINT;
-    case GrFormat::R32_UINT:            return VK_FORMAT_R32_UINT;
-    case GrFormat::R32G32_SFLOAT:       return VK_FORMAT_R32G32_SFLOAT;
-    case GrFormat::R32G32B32_UINT:      return VK_FORMAT_R32G32B32_UINT;
-    case GrFormat::R32G32B32_SINT:      return VK_FORMAT_R32G32B32_SINT;
-    case GrFormat::R32G32B32_SFLOAT:    return VK_FORMAT_R32G32B32_SFLOAT;
-    case GrFormat::R32G32B32A32_UINT:   return VK_FORMAT_R32G32B32A32_UINT;
-    case GrFormat::R32G32B32A32_SINT:   return VK_FORMAT_R32G32B32A32_SINT;
-    case GrFormat::R32G32B32A32_SFLOAT: return VK_FORMAT_R32G32B32A32_SFLOAT;
-    case GrFormat::D32_SFLOAT:          return VK_FORMAT_D32_SFLOAT;
-    case GrFormat::UNDEFINED:
-    case GrFormat::COUNT:
-    default:
-        throw std::runtime_error("Vulkan: unsupported or undefined resource format");
-    }
-}
-
-U32 GetFormatSize(GrFormat format)
-{
-    switch (format)
-    {
-    case GrFormat::R8G8B8A8_UNORM:
-    case GrFormat::R32_UINT:
-    case GrFormat::D32_SFLOAT:
-        return 4;
-    case GrFormat::R8_UNORM:
-    case GrFormat::R8_SNORM:
-        return 1;
-    case GrFormat::R16_UINT:
-        return 2;
-    case GrFormat::R32G32_SFLOAT:
-        return 8;
-    case GrFormat::R32G32B32_UINT:
-    case GrFormat::R32G32B32_SINT:
-    case GrFormat::R32G32B32_SFLOAT:
-        return 12;
-    case GrFormat::R32G32B32A32_UINT:
-    case GrFormat::R32G32B32A32_SINT:
-    case GrFormat::R32G32B32A32_SFLOAT:
-        return 16;
-    case GrFormat::UNDEFINED:
-    case GrFormat::COUNT:
-    default:
-        throw std::runtime_error("Vulkan: cannot determine byte size for undefined texture format");
-    }
-}
 
 VkImageLayout GetFinalImageLayout(DescriptorResourceType type)
 {

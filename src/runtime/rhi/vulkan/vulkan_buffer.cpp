@@ -46,9 +46,13 @@ VulkanBufferResource::VulkanBufferResource(Vulkan_RHI* rhi, const BufferDesc& de
         usage |= VK_BUFFER_USAGE_INDIRECT_BUFFER_BIT;
         break;
     case BufferResourceType::UploadBuffer:
+    	// TODO
+    	throw std::runtime_error("Vulkan: shader binding table buffers are not implemented");   
         break;
     case BufferResourceType::ShaderBindingTable:
+    	// TODO
         throw std::runtime_error("Vulkan: shader binding table buffers are not implemented");
+        break;
     }
 
     VkBufferCreateInfo bufferInfo{VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO};
@@ -66,22 +70,14 @@ VulkanBufferResource::VulkanBufferResource(Vulkan_RHI* rhi, const BufferDesc& de
         &m_Buffer, &m_Allocation, &vmaInfo), "vmaCreateBuffer");
     m_MappedData = vmaInfo.pMappedData;
 
-    try
-    {
-        if (!m_MappedData)
-            throw std::runtime_error("Vulkan: VMA did not return mapped buffer memory");
+    if (!m_MappedData)
+        throw std::runtime_error("Vulkan: VMA did not return mapped buffer memory");
 
-        if (desc.dataSrc)
-        {
-            std::memcpy(m_MappedData, desc.dataSrc, static_cast<size_t>(m_Size));
-            CheckVk(vmaFlushAllocation(m_RHI->GetAllocator(), m_Allocation, 0, m_Size),
-                "vmaFlushAllocation(buffer initial data)");
-        }
-    }
-    catch (...)
+    if (desc.dataSrc)
     {
-        Release();
-        throw;
+        std::memcpy(m_MappedData, desc.dataSrc, static_cast<size_t>(m_Size));
+        CheckVk(vmaFlushAllocation(m_RHI->GetAllocator(), m_Allocation, 0, m_Size),
+            "vmaFlushAllocation(buffer initial data)");
     }
 }
 

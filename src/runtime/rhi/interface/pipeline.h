@@ -10,28 +10,7 @@
 
 namespace gr::rhi
 {
-//using Microsoft::WRL::ComPtr;
 
-struct RHIShader
-{
-    RHIShader() = default;
-#if defined(GRAFFITICA_HAS_SLANG)
-    RHIShader(slang::IBlob* blob)
-      : pShaderByteCode(blob->getBufferPointer()), byteCodeLength(blob->getBufferSize())
-    {}
-#endif
-    RHIShader(void* pInShaderByteCode, U32 inByteCodeLength)
-      : pShaderByteCode(pInShaderByteCode), byteCodeLength(inByteCodeLength)
-    {}
-    // On CPU RHI, this will be fn pointer to shader functions
-    uintptr_t pShaderFn = 0;
-    const void* pShaderByteCode = nullptr;
-    U32 byteCodeLength = 0;
-};
-
-/*
-RHI Pipeline Handles
-*/
 // Note: Reminder to not change to being enum class
 // so that it implicitly converts to U32 without casting
 enum ShaderStageFlagBits : U32
@@ -53,6 +32,26 @@ enum ShaderStageFlagBits : U32
     AMPLIFICATION_BIT = BIT(6), //0x00000040,
     MESH_BIT = BIT(7), //0x00000080,
 };
+
+struct RHIShader
+{
+    RHIShader() = default;
+#if defined(GRAFFITICA_HAS_SLANG)
+    RHIShader(slang::IBlob* blob, ShaderStageFlagBits _stageFlags)
+      : pShaderByteCode(blob->getBufferPointer()), byteCodeLength(blob->getBufferSize()), stageFlags(_stageFlags)
+    {}
+#endif
+    RHIShader(void* pInShaderByteCode, U32 inByteCodeLength, ShaderStageFlagBits _stageFlags)
+      : pShaderByteCode(pInShaderByteCode), byteCodeLength(inByteCodeLength), stageFlags(_stageFlags)
+    {}
+    
+    U32 byteCodeLength = 0;
+    const void* pShaderByteCode = nullptr;
+    ShaderStageFlagBits stageFlags;
+    // On CPU RHI, this will be fn pointer to shader functions
+    uintptr_t pShaderFn = 0;
+};
+
 
 struct DescriptorSetBinding
 {
@@ -85,6 +84,7 @@ enum class PipelineBindPoint
 
 struct GraphicsPipelineDesc
 {
+    PrimitiveTopology topology = PrimitiveTopology::TriangleList;
     RasterizerState rasterizerState;
     DepthStencilState depthStencilState;
     PipelineLayout pipelineLayout;

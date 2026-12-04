@@ -40,6 +40,15 @@ enum class GrDepthWriteMask
     WriteAll = 1
 };
 
+enum class PrimitiveTopology
+{
+    PointList,
+    LineList,
+    LineStrip,
+    TriangleList,
+    TriangleStrip,
+};
+
 // TODO remove/rename to DepthStencilState
 struct DepthStencilDesc
 {

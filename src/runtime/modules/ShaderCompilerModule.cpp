@@ -8,7 +8,6 @@
 namespace gr
 {
 
-
 slang::TargetDesc ShaderCompilerModule::GetSlangTargetDesc(SlangCompileTarget targetFormat, const char* profileName)
 {
     slang::TargetDesc targetDesc {};
@@ -29,8 +28,6 @@ ShaderCompilerModule::ShaderCompilerModule()
 {
     slang::createGlobalSession(mGlobalSession.writeRef());
 
-    // TODO support multiple targets, for now we just support one target
-
     slang::SessionDesc sessionDesc {};
     slang::TargetDesc targetDescs[RHI_BACKEND::COUNT];
     targetDescs[RHI_BACKEND::D3D12].format = SLANG_DXIL;
@@ -38,6 +35,14 @@ ShaderCompilerModule::ShaderCompilerModule()
 
     targetDescs[RHI_BACKEND::VULKAN].format = SLANG_SPIRV;
     targetDescs[RHI_BACKEND::VULKAN].profile = mGlobalSession->findProfile("spirv_1_5");
+    slang::CompilerOptionEntry vulkanOptions[] = {
+        {
+            slang::CompilerOptionName::EmitSpirvDirectly,
+            {slang::CompilerOptionValueKind::Int, 1}
+        }
+    };
+    targetDescs[RHI_BACKEND::VULKAN].compilerOptionEntries = vulkanOptions;
+    targetDescs[RHI_BACKEND::VULKAN].compilerOptionEntryCount = 1;
     
     targetDescs[RHI_BACKEND::CPU].format = SLANG_CPP_SOURCE;
     // Is a "profile" needed for compiling to CPP src? No documentation found on it

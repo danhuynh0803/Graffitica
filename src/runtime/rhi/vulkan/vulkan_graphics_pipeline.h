@@ -11,6 +11,13 @@ namespace gr::rhi
 
 class Vulkan_RHI;
 
+[[nodiscard]] VkShaderStageFlagBits ToVkShaderStageFlagBits(ShaderStageFlagBits stageFlags);
+[[nodiscard]] VkVertexInputRate ToVkVertexInputRate(InputClass inputClass);
+[[nodiscard]] VkPrimitiveTopology ToVkPrimitiveTopology(PrimitiveTopology topology);
+[[nodiscard]] VkPolygonMode ToVkPolygonMode(FILL_MODE fillMode);
+[[nodiscard]] VkCullModeFlags ToVkCullMode(CULL_MODE cullMode);
+[[nodiscard]] VkFrontFace ToVkFrontFace(bool frontCounterClockwise);
+
 class VulkanGraphicsPipeline final : public RHIGraphicsPipeline
 {
 public:

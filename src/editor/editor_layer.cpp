@@ -254,8 +254,8 @@ EditorLayer::EditorLayer(const std::string& name)
 
     rhi::GraphicsPipelineDesc pipelineDesc{};
 #if defined(GRAFFITICA_HAS_SLANG)
-    pipelineDesc.VS = rhi::RHIShader(vsOut.blob.Get());
-    pipelineDesc.PS = rhi::RHIShader(psOut.blob.Get());
+    pipelineDesc.VS = rhi::RHIShader(vsOut.blob.get(), rhi::ShaderStageFlagBits::VERTEX_BIT);
+    pipelineDesc.PS = rhi::RHIShader(psOut.blob.get(), rhi::ShaderStageFlagBits::PIXEL_BIT);
 #endif
 
     // TODO

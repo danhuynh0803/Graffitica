@@ -107,12 +107,13 @@ void VulkanCommandList::SetIndexBuffer(BufferHandle indexBuffer)
 void VulkanCommandList::SetPipeline(GraphicsPipelineHandle handle)
 {
     const auto& pipeline = m_RHI->GetPipeline(handle);
-    vkCmdBindPipeline(m_CommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS,
-        pipeline.GetNativePipeline());
+    vkCmdBindPipeline(m_CommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.GetNativePipeline());
 }
 
 void VulkanCommandList::SetPipeline([[maybe_unused]] ComputePipelineHandle handle)
 {
+    //const auto& pipeline = m_RHI->GetPipeline(handle);
+    //vkCmdBindPipeline(m_CommandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, pipeline.GetNativePipeline());
 }
 
 void VulkanCommandList::SetRootConstants(
