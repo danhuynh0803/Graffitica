@@ -10,6 +10,27 @@ namespace gr::rhi
 using gr::util::CheckVk;
 using gr::util::ToVkFormat;
 
+VkDescriptorType ToVkDescriptorType(DescriptorResourceType resourceType)
+{
+    switch (resourceType)
+    {
+    case DescriptorResourceType::ConstantBuffer:
+        return VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+    case DescriptorResourceType::ShaderResource:
+        return VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
+    case DescriptorResourceType::UnorderedAccess:
+        return VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
+    case DescriptorResourceType::Sampler:
+        return VK_DESCRIPTOR_TYPE_SAMPLER;
+    case DescriptorResourceType::RenderTarget:
+    case DescriptorResourceType::DepthStencil:
+    case DescriptorResourceType::COUNT:
+        break;
+    }
+
+    throw std::runtime_error("Vulkan: resource type is not a descriptor type");
+}
+
 VkShaderStageFlagBits ToVkShaderStageFlagBits(ShaderStageFlagBits stageFlags)
 {
     const U32 flags = static_cast<U32>(stageFlags);
@@ -179,10 +200,35 @@ VulkanGraphicsPipeline::VulkanGraphicsPipeline(Vulkan_RHI* rhi, const GraphicsPi
         .pVertexAttributeDescriptions = vertexAttributes.data()
     };
 	
+	// Convert RHI layout bindings to vk descriptorSetLayoutBindings
+	std::vector<VkDescriptorSetLayoutBinding> layoutBindings{};
+	const auto& descriptorSetBindings = desc.pipelineLayout.descriptorSetBindings;
+	layoutBindings.reserve(descriptorSetBindings.size());
+	for (const auto& rhiBinding : descriptorSetBindings)
+	{
+		VkDescriptorSetLayoutBinding binding{
+			.binding = rhiBinding.binding,
+    		.descriptorType = ToVkDescriptorType(rhiBinding.descriptorType),
+    		.descriptorCount = rhiBinding.descriptorCount,
+    		.stageFlags = ToVkShaderStageFlagBits(rhiBinding.stageFlags),
+    		.pImmutableSamplers = nullptr
+        };
+		layoutBindings.emplace_back(binding);
+    }
+    
+	VkDescriptorSetLayoutCreateInfo descriptorSetLayoutCI{
+		.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
+  		.bindingCount = static_cast<U32>(desc.pipelineLayout.descriptorSetBindings.size()),
+    	.pBindings = layoutBindings.data()
+    };
+	
+	VkDescriptorSetLayout descriptorSetLayout;
+	vkCreateDescriptorSetLayout(m_RHI->GetDevice(), &descriptorSetLayoutCI, nullptr, &descriptorSetLayout);
+	
 	VkPipelineLayoutCreateInfo layoutCI{
     	.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
-		.setLayoutCount = 0,
-		.pSetLayouts = nullptr,
+		.setLayoutCount = 1,
+		.pSetLayouts = &descriptorSetLayout,
 		.pushConstantRangeCount = 0,
         .pPushConstantRanges = nullptr,
 	};

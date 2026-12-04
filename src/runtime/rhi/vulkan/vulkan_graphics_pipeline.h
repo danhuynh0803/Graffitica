@@ -11,6 +11,7 @@ namespace gr::rhi
 
 class Vulkan_RHI;
 
+[[nodiscard]] VkDescriptorType ToVkDescriptorType(DescriptorResourceType resourceType);
 [[nodiscard]] VkShaderStageFlagBits ToVkShaderStageFlagBits(ShaderStageFlagBits stageFlags);
 [[nodiscard]] VkVertexInputRate ToVkVertexInputRate(InputClass inputClass);
 [[nodiscard]] VkPrimitiveTopology ToVkPrimitiveTopology(PrimitiveTopology topology);

@@ -1,10 +1,12 @@
+[[vk::binding(0, 0)]]
 cbuffer CameraData : register(b0)
 {
     float4x4 view;
     float4x4 proj;
     float4x4 viewProj;
-}
+};
 
+[[vk::binding(1, 0)]]
 cbuffer ObjectRootConstants : register(b1)
 {
     float4x4 model;
@@ -17,7 +19,9 @@ struct PSInput
     float2 uv : TEXCOORD;
 };
 
+[[vk::binding(2, 0)]]
 Texture2D gTexture : register(t0);
+[[vk::binding(3, 0)]]
 SamplerState gSamplerLinear : register(s0);
 
 [shader("vertex")]
@@ -53,7 +57,7 @@ struct VSInput
     float4 color;
     float3 normal;
     float2 uv;
-}
+};
 
 // Note: Slang does not support HLSL semantics for CPU compilation
 struct VSOutput
