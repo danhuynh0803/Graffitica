@@ -28,7 +28,7 @@ file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS "src/*.cpp" "src/*.h")
 # The D3D12 implementation is Windows-only. Keep its files out of the
 # macOS target while retaining the complete implementation on Windows.
 if(APPLE)
-    list(FILTER SOURCES EXCLUDE REGEX "/rhi/d3d12/|/modules/ShaderCompilerModule.cpp$")
+    list(FILTER SOURCES EXCLUDE REGEX "/rhi/d3d12/")
 endif()
 
     foreach(SOURCE_FILE ${SOURCES})
@@ -108,6 +108,8 @@ if(APPLE)
     endif()
 
     find_package(Vulkan 1.4 REQUIRED)
+    set(SLANG_INCLUDE_DIR "${Vulkan_ROOT}/include")
+    set(SLANG_LIB_DIR "${Vulkan_ROOT}/lib")
 else()
     find_package(Vulkan REQUIRED COMPONENTS glslc shaderc_combined dxc)
 endif()
@@ -136,6 +138,11 @@ target_include_directories(${PROJECT_NAME} PUBLIC
     Tracy::TracyClient
 )
 target_include_directories(${PROJECT_NAME} PRIVATE "${VMA_INCLUDE_DIR}")
+
+if(APPLE)
+    target_include_directories(${PROJECT_NAME} PRIVATE "${SLANG_INCLUDE_DIR}")
+    target_link_directories(${PROJECT_NAME} PRIVATE "${SLANG_LIB_DIR}")
+endif()
 
 target_link_libraries(${PROJECT_NAME} PRIVATE Vulkan::Vulkan)
 target_compile_definitions(${PROJECT_NAME} PRIVATE GRAFFITICA_HAS_VULKAN=1)
@@ -208,13 +215,12 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
 if(NOT APPLE)
     target_link_libraries(${PROJECT_NAME} PRIVATE
         Vulkan::shaderc_combined
-        slang
-        slang-compiler
     )
-    target_compile_definitions(${PROJECT_NAME} PRIVATE GRAFFITICA_HAS_SLANG=1)
 else()
     target_compile_definitions(${PROJECT_NAME} PRIVATE GRAFFITICA_METAL=1)
 endif()
+target_link_libraries(${PROJECT_NAME} PRIVATE slang slang-compiler)
+target_compile_definitions(${PROJECT_NAME} PRIVATE GRAFFITICA_HAS_SLANG=1)
 
 if(WIN32)
     target_link_libraries(${PROJECT_NAME} PRIVATE

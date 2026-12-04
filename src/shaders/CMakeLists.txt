@@ -96,6 +96,17 @@ add_custom_target(CopyShaders ALL
     VERBATIM
 )
 
+# Keep shader sources visible in generated IDE projects without asking the
+# host compiler to compile them as part of the executable.
+file(GLOB_RECURSE GRAFFITICA_SHADER_FILES CONFIGURE_DEPENDS
+    LIST_DIRECTORIES FALSE
+    "${CMAKE_CURRENT_SOURCE_DIR}/*"
+)
+set_source_files_properties(${GRAFFITICA_SHADER_FILES} PROPERTIES HEADER_FILE_ONLY TRUE)
+source_group(TREE "${CMAKE_SOURCE_DIR}/src" PREFIX "src"
+    FILES ${GRAFFITICA_SHADER_FILES})
+target_sources(${PROJECT_NAME} PRIVATE ${GRAFFITICA_SHADER_FILES})
+
 if(APPLE)
     # Metal compiles the checked-in MSL source through MTLDevice at startup.
     # CopyShaders places default.metal beside the app's other runtime assets.
