@@ -43,13 +43,12 @@ void VulkanCommandList::EndRecording()
 
 void VulkanCommandList::BeginRenderPass([[maybe_unused]] const RenderPassDesc& desc)
 {
-    VkRenderPassBeginInfo rpInfo{};
-
-    //CheckVk(vkCmdBeginRenderPass2(m_CommandBuffer, <#const VkRenderPassBeginInfo *pRenderPassBegin#>, <#const VkSubpassBeginInfo *pSubpassBeginInfo#>))
+    throw std::runtime_error("Vulkan RHI: render passes are not implemented yet");
 }
 
 void VulkanCommandList::EndRenderPass()
 {
+    throw std::runtime_error("Vulkan RHI: render passes are not implemented yet");
 }
 
 void VulkanCommandList::SetViewport(const ViewportDesc& desc)
@@ -81,8 +80,12 @@ void VulkanCommandList::SetScissor(const Rect2D& rect)
 	vkCmdSetScissor(m_CommandBuffer, 0, 1, &scissor);
 }
 
-void VulkanCommandList::SetRenderTargets(U32 numViews, TextureHandle views[], TextureHandle depth)
+void VulkanCommandList::SetRenderTargets(
+    [[maybe_unused]] U32 numViews,
+    [[maybe_unused]] TextureHandle views[],
+    [[maybe_unused]] TextureHandle depth)
 {
+    throw std::runtime_error("Vulkan RHI: setting render targets is not implemented yet");
 }
 
 void VulkanCommandList::SetVertexBuffers(U32 numViews, BufferHandle views[])
@@ -130,8 +133,7 @@ void VulkanCommandList::SetPipeline(GraphicsPipelineHandle handle)
 
 void VulkanCommandList::SetPipeline([[maybe_unused]] ComputePipelineHandle handle)
 {
-    //const auto& pipeline = m_RHI->GetPipeline(handle);
-    //vkCmdBindPipeline(m_CommandBuffer, VK_PIPELINE_BIND_POINT_COMPUTE, pipeline.GetNativePipeline());
+    throw std::runtime_error("Vulkan RHI: compute pipelines are not implemented yet");
 }
 
 void VulkanCommandList::SetRootConstants(
@@ -141,6 +143,7 @@ void VulkanCommandList::SetRootConstants(
     [[maybe_unused]] U32 bindIndex,
     [[maybe_unused]] U32 offset)
 {
+    throw std::runtime_error("Vulkan RHI: setting root constants is not implemented yet");
 }
 
 void VulkanCommandList::SetDescriptorTable(
@@ -148,6 +151,7 @@ void VulkanCommandList::SetDescriptorTable(
     [[maybe_unused]] BufferHandle bufferHandle,
     [[maybe_unused]] U32 bindIndex)
 {
+    throw std::runtime_error("Vulkan RHI: setting descriptor tables is not implemented yet");
 }
 
 void VulkanCommandList::ClearColor(TextureHandle resource, const vec4f& color)
@@ -203,7 +207,7 @@ void VulkanCommandList::Dispatch(
     [[maybe_unused]] U32 groupCountY,
     [[maybe_unused]] U32 groupCountZ)
 {
-
+    throw std::runtime_error("Vulkan RHI: compute dispatch is not implemented yet");
 }
 
 void VulkanCommandList::DispatchRays(
@@ -211,6 +215,7 @@ void VulkanCommandList::DispatchRays(
     [[maybe_unused]] U32 height,
     [[maybe_unused]] U32 depth)
 {
+    throw std::runtime_error("Vulkan RHI: ray tracing dispatch is not implemented yet");
 }
 
 void VulkanCommandList::TransitionResource(

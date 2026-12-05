@@ -423,8 +423,7 @@ GraphicsPipelineHandle Vulkan_RHI::CreateGraphicsPipeline(
 ComputePipelineHandle Vulkan_RHI::CreateComputePipeline(
     [[maybe_unused]] const ComputePipelineDesc& desc)
 {
-    // TODO
-    return {};
+    throw std::runtime_error("Vulkan RHI: compute pipelines are not implemented yet");
 }
 
 RHIBufferResource* Vulkan_RHI::GetResource(BufferHandle handle)
