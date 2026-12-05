@@ -41,9 +41,46 @@ void VulkanCommandList::EndRecording()
     CheckVk(vkEndCommandBuffer(m_CommandBuffer), "vkEndCommandBuffer");
 }
 
-void VulkanCommandList::BeginRenderPass([[maybe_unused]] const RenderPassDesc& desc)
+void VulkanCommandList::BeginRenderPass(const RenderPassDesc& desc)
 {
-    throw std::runtime_error("Vulkan RHI: render passes are not implemented yet");
+    // TODO reserve space for attachments and buffers in commandlist
+    // and avoid dynamically allocating each time
+    std::vector<VkRenderingAttachmentInfo> colorAttachmentInfos{};
+    colorAttachmentInfos.reserve(desc.numColorAttachments);
+    for (int i = 0; i < desc.numColorAttachments; ++i)
+    {
+        const auto& res = m_RHI->GetTexture(desc.colorAttachments[i]);
+        
+        VkRenderingAttachmentInfo colorAttachmentInfo{
+            .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
+            .imageView = res.m_ImageView,
+            .imageLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
+            .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
+            .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
+            .clearValue{.color{ 0.0f, 0.0f, 0.2f, 1.0f }}
+        };
+        colorAttachmentInfos.emplace_back(colorAttachmentInfo);
+    }
+
+    VkRenderingAttachmentInfo depthAttachmentInfo{
+        .sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
+        .imageView = m_RHI->GetTexture(desc.depthAttachment).m_ImageView,
+        .imageLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
+        .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
+        .storeOp = VK_ATTACHMENT_STORE_OP_DONT_CARE,
+        .clearValue = {.depthStencil = {1.0f,  0}}
+    };
+    
+    VkRenderingInfo renderingInfo{
+        .sType = VK_STRUCTURE_TYPE_RENDERING_INFO,
+        .renderArea{.extent{.width = desc.width, .height = desc.height}},
+        .layerCount = 1,
+        .colorAttachmentCount = static_cast<U32>(colorAttachmentInfos.size()),
+        .pColorAttachments = colorAttachmentInfos.data(),
+        .pDepthAttachment = &depthAttachmentInfo
+    };
+    
+    vkCmdBeginRendering(m_CommandBuffer, &renderingInfo);
 }
 
 void VulkanCommandList::EndRenderPass()

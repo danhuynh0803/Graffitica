@@ -450,7 +450,9 @@ void EditorLayer::OnUpdate(double dt)
     {
         .numColorAttachments = 1,
         .colorAttachments = {backBufferHndl},
-        .depthAttachment = gDepthBufferHndl
+        .depthAttachment = gDepthBufferHndl,
+        .width = pSwapchain->GetWidth(),
+        .height = pSwapchain->GetHeight()
     });
 
     cmdlist->TransitionResource(backBufferHndl, ResourceState::Present, ResourceState::RenderTarget);

@@ -147,6 +147,8 @@ struct RenderPassDesc
     U32 numColorAttachments;
     TextureHandle colorAttachments[8];
     TextureHandle depthAttachment;
+    // RenderArea
+    U32 width, height;
 };
 
 class Mesh;
