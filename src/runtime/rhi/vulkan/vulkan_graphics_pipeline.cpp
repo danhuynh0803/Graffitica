@@ -35,8 +35,11 @@ VkShaderStageFlagBits ToVkShaderStageFlagBits(ShaderStageFlagBits stageFlags)
 {
     const U32 flags = static_cast<U32>(stageFlags);
     if (flags == ShaderStageFlagBits::ALL)
-        return static_cast<VkShaderStageFlagBits>(VK_SHADER_STAGE_ALL);
+        return VK_SHADER_STAGE_ALL;
 
+    if (flags == ShaderStageFlagBits::ALL_GRAPHICS)
+        return VK_SHADER_STAGE_ALL_GRAPHICS;
+    
     constexpr U32 knownFlags = VERTEX_BIT | HULL_BIT | DOMAIN_BIT | GEOMETRY_BIT |
         PIXEL_BIT | COMPUTE_BIT | AMPLIFICATION_BIT | MESH_BIT;
     if ((flags & ~knownFlags) != 0)
@@ -51,6 +54,7 @@ VkShaderStageFlagBits ToVkShaderStageFlagBits(ShaderStageFlagBits stageFlags)
     if ((flags & COMPUTE_BIT) != 0)        vkFlags |= VK_SHADER_STAGE_COMPUTE_BIT;
     if ((flags & AMPLIFICATION_BIT) != 0)  vkFlags |= VK_SHADER_STAGE_TASK_BIT_EXT;
     if ((flags & MESH_BIT) != 0)           vkFlags |= VK_SHADER_STAGE_MESH_BIT_EXT;
+    
     return static_cast<VkShaderStageFlagBits>(vkFlags);
 }
 
