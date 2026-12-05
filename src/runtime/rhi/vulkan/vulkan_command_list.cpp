@@ -52,18 +52,36 @@ void VulkanCommandList::EndRenderPass()
 {
 }
 
-void VulkanCommandList::SetViewport([[maybe_unused]] const ViewportDesc& desc)
+void VulkanCommandList::SetViewport(const ViewportDesc& desc)
 {
+    VkViewport viewport{
+        .x = desc.x,
+        .y = desc.y,
+        .width = desc.width,
+        .height = desc.height,
+        .minDepth = desc.minDepth,
+        .maxDepth = desc.maxDepth,
+    };
+
+    vkCmdSetViewport(m_CommandBuffer, 0, 1, &viewport);
 }
 
-void VulkanCommandList::SetScissor([[maybe_unused]] const Rect2D& rect)
+void VulkanCommandList::SetScissor(const Rect2D& rect)
 {
+	VkRect2D scissor{
+        .offset {
+            .x = 0,
+            .y = 0
+        },
+        .extent {
+            .width = static_cast<U32>(rect.right - rect.left),
+            .height = static_cast<U32>(rect.top - rect.bottom)
+        }
+    };
+	vkCmdSetScissor(m_CommandBuffer, 0, 1, &scissor);
 }
 
-void VulkanCommandList::SetRenderTargets(
-    [[maybe_unused]] U32 numViews,
-    [[maybe_unused]] TextureHandle views[],
-    [[maybe_unused]] TextureHandle depth)
+void VulkanCommandList::SetRenderTargets(U32 numViews, TextureHandle views[], TextureHandle depth)
 {
 }
 

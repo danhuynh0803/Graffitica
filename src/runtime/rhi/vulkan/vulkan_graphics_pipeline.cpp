@@ -187,9 +187,9 @@ VulkanGraphicsPipeline::VulkanGraphicsPipeline(Vulkan_RHI* rhi, const GraphicsPi
 	{
         vertexBindings.emplace_back(binding.inputSlot, FormatToByteSize(binding.format), ToVkVertexInputRate(binding.inputSlotClass));
         
-        vertexAttributes.emplace_back(
-        	/*location*/ 0, /*binding*/ binding.inputSlot, /*format*/ ToVkFormat(binding.format)
-      	);
+        vertexAttributes.emplace_back(/*location*/ binding.inputSlot, //Separate streams still need different locations and cannot all be location 0
+                                      /*binding*/ binding.inputSlot,
+                                      /*format*/ ToVkFormat(binding.format));
     }
     
     VkPipelineVertexInputStateCreateInfo vertexInputCI{
