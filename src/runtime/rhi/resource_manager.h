@@ -11,14 +11,16 @@ namespace gr::rhi
 template <typename TRHIBackend,
           typename TBufferResource,
           typename TTextureResource,
-          typename TGraphicsPipeline>
+          typename TGraphicsPipeline,
+          typename TComputePipeline>
 class ResourceManager
 {
 public:
     explicit ResourceManager(TRHIBackend* rhi)
         : m_BufferPool(rhi),
           m_TexturePool(rhi),
-          m_GraphicsPipelinePool(rhi)
+          m_GraphicsPipelinePool(rhi),
+          m_ComputePipelinePool(rhi)
     {
     }
 
@@ -48,6 +50,12 @@ public:
         return GraphicsPipelineHandle{m_GraphicsPipelinePool.Allocate(desc)};
     }
 
+    [[nodiscard]] ComputePipelineHandle CreateComputePipeline(
+        const ComputePipelineDesc& desc)
+    {
+        return ComputePipelineHandle{m_ComputePipelinePool.Allocate(desc)};
+    }
+
     [[nodiscard]] TBufferResource& GetBuffer(BufferHandle handle)
     {
         return m_BufferPool.Get(static_cast<U32>(handle.Value()));
@@ -63,10 +71,16 @@ public:
         return m_GraphicsPipelinePool.Get(static_cast<U32>(handle.Value()));
     }
 
+    [[nodiscard]] TComputePipeline& GetComputePipeline(ComputePipelineHandle handle)
+    {
+        return m_ComputePipelinePool.Get(static_cast<U32>(handle.Value()));
+    }
+
 private:
     ResourcePool<TRHIBackend, TBufferResource, BufferDesc> m_BufferPool;
     ResourcePool<TRHIBackend, TTextureResource, TextureDesc> m_TexturePool;
     ResourcePool<TRHIBackend, TGraphicsPipeline, GraphicsPipelineDesc> m_GraphicsPipelinePool;
+    ResourcePool<TRHIBackend, TComputePipeline, ComputePipelineDesc> m_ComputePipelinePool;
 };
 
 } // namespace gr::rhi

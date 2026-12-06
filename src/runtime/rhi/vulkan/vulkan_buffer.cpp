@@ -57,19 +57,26 @@ VulkanBufferResource::VulkanBufferResource(Vulkan_RHI* rhi, const BufferDesc& de
 
     VkBufferCreateInfo bufferInfo{VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO};
     bufferInfo.size = desc.sizeInBytes;
+    usage |= VK_BUFFER_USAGE_SHADER_DEVICE_ADDRESS_BIT; // TODO force enable for now
     bufferInfo.usage = usage;
     bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
 
     VmaAllocationCreateInfo allocationInfo{};
     allocationInfo.usage = VMA_MEMORY_USAGE_AUTO;
     allocationInfo.flags = VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT |
-        VMA_ALLOCATION_CREATE_MAPPED_BIT;
+        VMA_ALLOCATION_CREATE_MAPPED_BIT | VMA_ALLOCATION_CREATE_HOST_ACCESS_ALLOW_TRANSFER_INSTEAD_BIT;
 
     VmaAllocationInfo vmaInfo{};
     CheckVk(vmaCreateBuffer(m_RHI->GetAllocator(), &bufferInfo, &allocationInfo,
         &m_Buffer, &m_Allocation, &vmaInfo), "vmaCreateBuffer");
     m_MappedData = vmaInfo.pMappedData;
 
+	VkBufferDeviceAddressInfo bdaInfo{
+		.sType = VK_STRUCTURE_TYPE_BUFFER_DEVICE_ADDRESS_INFO,
+		.buffer = m_Buffer
+	};
+    m_DeviceAddress = vkGetBufferDeviceAddress(m_RHI->GetDevice(), &bdaInfo);
+    
     if (!m_MappedData)
         throw std::runtime_error("Vulkan: VMA did not return mapped buffer memory");
 

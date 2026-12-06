@@ -35,7 +35,7 @@ struct FeatureSupportData
 };
 
 using D3D12ResourceManager = ResourceManager<D3D12_RHI, D3D12BufferResource,
-    D3D12TextureResource, D3D12GraphicsPipeline>;
+    D3D12TextureResource, D3D12GraphicsPipeline, D3D12ComputePipeline>;
 
 class D3D12_RHI : public RHIContext
 {

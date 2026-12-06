@@ -229,12 +229,17 @@ VulkanGraphicsPipeline::VulkanGraphicsPipeline(Vulkan_RHI* rhi, const GraphicsPi
 	VkDescriptorSetLayout descriptorSetLayout;
 	vkCreateDescriptorSetLayout(m_RHI->GetDevice(), &descriptorSetLayoutCI, nullptr, &descriptorSetLayout);
 	
+	VkPushConstantRange pushConstantRange{
+		.stageFlags = VK_SHADER_STAGE_ALL_GRAPHICS,
+		.offset = 0,
+		.size = 128,
+	};
 	VkPipelineLayoutCreateInfo layoutCI{
     	.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
 		.setLayoutCount = 1,
 		.pSetLayouts = &descriptorSetLayout,
-		.pushConstantRangeCount = 0,
-        .pPushConstantRanges = nullptr,
+		.pushConstantRangeCount = 1,
+		.pPushConstantRanges = &pushConstantRange,
 	};
 	CheckVk(vkCreatePipelineLayout(device, &layoutCI, nullptr, &m_PipelineLayout), "vkCreatePipelineLayout");
 	
@@ -340,8 +345,6 @@ VulkanGraphicsPipeline::VulkanGraphicsPipeline(Vulkan_RHI* rhi, const GraphicsPi
     };
 	
 	CheckVk(vkCreateGraphicsPipelines(m_RHI->GetDevice(), NULL, 1, &pipelineCI, nullptr, &m_Pipeline), "vkCreateGraphicsPipelines");
-	
-	
 }
 
 } // namespace gr::rhi

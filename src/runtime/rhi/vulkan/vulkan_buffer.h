@@ -37,6 +37,7 @@ private:
 
     Vulkan_RHI* m_RHI = nullptr;
     VkBuffer m_Buffer = VK_NULL_HANDLE;
+    VkDeviceAddress m_DeviceAddress = 0;
     VmaAllocation m_Allocation = VK_NULL_HANDLE;
     void* m_MappedData = nullptr;
     VkDeviceSize m_Size = 0;
@@ -44,6 +45,8 @@ private:
     U32 m_UsageFlags = 0;
     BufferResourceType m_ResourceType = BufferResourceType::VertexBuffer;
     GrFormat m_Format = GrFormat::UNDEFINED;
+    
+    // DescriptorSet Handle
 };
 
 } // namespace gr::rhi

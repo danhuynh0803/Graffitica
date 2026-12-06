@@ -15,7 +15,7 @@ class CPU_RHI : public RHIContext
 {
 public:
     using ResourceManagerType = ResourceManager<CPU_RHI, CPUBufferResource,
-        CPUTextureResource, CPUGraphicsPipeline>;
+        CPUTextureResource, CPUGraphicsPipeline, CPUComputePipeline>;
 
     CPU_RHI() : m_ResourceManager(this) {}
 

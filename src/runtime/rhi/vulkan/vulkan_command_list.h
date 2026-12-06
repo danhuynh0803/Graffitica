@@ -69,6 +69,8 @@ private:
     Vulkan_RHI* m_RHI = nullptr;
     CommandListType m_Type = CommandListType::GRAPHICS;
     VkCommandBuffer m_CommandBuffer = VK_NULL_HANDLE;
+    GraphicsPipelineHandle m_BoundGraphicsPipeline{};
+    ComputePipelineHandle m_BoundComputePipeline{};
 };
 
 } // namespace gr::rhi

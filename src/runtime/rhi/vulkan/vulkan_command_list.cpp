@@ -27,6 +27,7 @@ VulkanCommandList::~VulkanCommandList() = default;
 void VulkanCommandList::BeginRecording()
 {
     CheckVk(vkResetCommandBuffer(m_CommandBuffer, 0), "vkResetCommandBuffer");
+    m_BoundGraphicsPipeline = GraphicsPipelineHandle{};
 
     VkCommandBufferBeginInfo info{};
     info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
@@ -85,7 +86,7 @@ void VulkanCommandList::BeginRenderPass(const RenderPassDesc& desc)
 
 void VulkanCommandList::EndRenderPass()
 {
-    throw std::runtime_error("Vulkan RHI: render passes are not implemented yet");
+    vkCmdEndRendering(m_CommandBuffer);
 }
 
 void VulkanCommandList::SetViewport(const ViewportDesc& desc)
@@ -122,7 +123,12 @@ void VulkanCommandList::SetRenderTargets(
     [[maybe_unused]] TextureHandle views[],
     [[maybe_unused]] TextureHandle depth)
 {
-    throw std::runtime_error("Vulkan RHI: setting render targets is not implemented yet");
+    // TODO no equivalent in vk, so this should probably work the same as BeginRenderPass?
+    // Maybe cache attachmentInfo from that and no-op this?
+    // If not cached, then we'll have this call the BeginRenderPass
+    
+    // TODO disable as RHI layer uses it but we can opt to use one or the other
+    //throw std::runtime_error("Vulkan RHI: setting render targets is not implemented yet");
 }
 
 void VulkanCommandList::SetVertexBuffers(U32 numViews, BufferHandle views[])
@@ -166,6 +172,7 @@ void VulkanCommandList::SetPipeline(GraphicsPipelineHandle handle)
 {
     const auto& pipeline = m_RHI->GetPipeline(handle);
     vkCmdBindPipeline(m_CommandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.GetNativePipeline());
+    m_BoundGraphicsPipeline = handle;
 }
 
 void VulkanCommandList::SetPipeline([[maybe_unused]] ComputePipelineHandle handle)
@@ -173,14 +180,41 @@ void VulkanCommandList::SetPipeline([[maybe_unused]] ComputePipelineHandle handl
     throw std::runtime_error("Vulkan RHI: compute pipelines are not implemented yet");
 }
 
-void VulkanCommandList::SetRootConstants(
-    [[maybe_unused]] PipelineBindPoint point,
-    [[maybe_unused]] void* data,
-    [[maybe_unused]] size_t numBytes,
-    [[maybe_unused]] U32 bindIndex,
-    [[maybe_unused]] U32 offset)
+void VulkanCommandList::SetRootConstants(PipelineBindPoint point,
+                                         void* data,
+                                         size_t numBytes,
+                                         U32 bindIndex,
+                                         U32 offset)
 {
-    throw std::runtime_error("Vulkan RHI: setting root constants is not implemented yet");
+    if (!data || numBytes == 0)
+        throw std::runtime_error("Vulkan RHI: root constants require non-empty data");
+
+    constexpr U32 maxRootConstantBytes = 128; // Vulkan guarantees at least 128 push-constant bytes.
+    if (numBytes > maxRootConstantBytes)
+        throw std::runtime_error("Vulkan RHI: root constants exceed the 128-byte push-constant range");
+
+    VkPipelineLayout pipelineLayout = VK_NULL_HANDLE;
+    VkShaderStageFlags stageFlags = VK_SHADER_STAGE_ALL_GRAPHICS;
+    if (point == PipelineBindPoint::Graphics)
+    {
+        if (m_BoundGraphicsPipeline == GraphicsPipelineHandle{})
+            throw std::runtime_error("Vulkan RHI: set a graphics pipeline before root constants");
+        pipelineLayout = m_RHI->GetPipeline(m_BoundGraphicsPipeline).GetPipelineLayout();
+    }
+    else
+    {
+        if (m_BoundComputePipeline == ComputePipelineHandle{})
+            throw std::runtime_error("Vulkan RHI: set a compute pipeline before root constants");
+        pipelineLayout = m_RHI->GetPipeline(m_BoundComputePipeline).GetPipelineLayout();
+        stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
+    }
+
+    vkCmdPushConstants(m_CommandBuffer,
+                       pipelineLayout,
+                       stageFlags,
+                       offset,
+                       static_cast<U32>(numBytes),
+                       data);
 }
 
 void VulkanCommandList::SetDescriptorTable(
@@ -188,7 +222,16 @@ void VulkanCommandList::SetDescriptorTable(
     [[maybe_unused]] BufferHandle bufferHandle,
     [[maybe_unused]] U32 bindIndex)
 {
-    throw std::runtime_error("Vulkan RHI: setting descriptor tables is not implemented yet");
+    VkPipelineBindPoint bindPoint = (point == PipelineBindPoint::Graphics)
+    ? VK_PIPELINE_BIND_POINT_GRAPHICS
+    : VK_PIPELINE_BIND_POINT_COMPUTE;
+    
+    VkBindDescriptorSetsInfo descriptorSetsInfo{
+        .sType = VK_STRUCTURE_TYPE_BIND_DESCRIPTOR_SETS_INFO,
+        //.stageFlags
+    };
+    // TODO
+    //vkCmdBindDescriptorSets2(m_CommandBuffer, &descriptorSetsInfo);
 }
 
 void VulkanCommandList::ClearColor(TextureHandle resource, const vec4f& color)

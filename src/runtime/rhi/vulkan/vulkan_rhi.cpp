@@ -305,6 +305,7 @@ Vulkan_RHI::Vulkan_RHI(SDL_Window* window)
         CheckVk(vkCreateCommandPool(m_Device, &commandPoolCI, nullptr, &m_CommandPool), "vkCreateCommandPool");
 
         VmaAllocatorCreateInfo allocatorInfo{};
+        allocatorInfo.flags = VMA_ALLOCATOR_CREATE_BUFFER_DEVICE_ADDRESS_BIT;
         allocatorInfo.instance = m_Instance;
         allocatorInfo.physicalDevice = m_PhysicalDevice;
         allocatorInfo.device = m_Device;
