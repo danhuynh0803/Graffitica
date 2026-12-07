@@ -32,6 +32,7 @@ public:
     [[nodiscard]] VkQueue GetGraphicsQueue() const { return m_GraphicsQueue; }
     [[nodiscard]] VkQueue GetPresentQueue() const { return m_PresentQueue; }
     [[nodiscard]] VkSurfaceKHR GetSurface() const { return m_Surface; }
+    [[nodiscard]] VkSemaphore GetTimelineSemaphore(int frameIndex) const { return m_TimelineSemaphores[frameIndex]; }
     [[nodiscard]] U32 GetGraphicsQueueFamilyIndex() const { return m_GraphicsQueueFamilyIndex; }
     [[nodiscard]] U32 GetPresentQueueFamilyIndex() const { return m_PresentQueueFamilyIndex; }
     [[nodiscard]] VkCommandPool GetCommandPool() const { return m_CommandPool; }
@@ -49,6 +50,7 @@ public:
     {
         return m_ResourceManager->GetComputePipeline(handle);
     }
+    
     void Shutdown();
 
     [[nodiscard]] BufferHandle CreateBuffer(const BufferDesc& desc) override;
@@ -75,6 +77,11 @@ private:
     U32 m_PresentQueueFamilyIndex = UINT32_MAX;
     VkCommandPool m_CommandPool = VK_NULL_HANDLE;
     VmaAllocator m_Allocator = VK_NULL_HANDLE;
+    // Sync structures
+    // TODO later move timeline semaphores to more of a rendergraph struct
+    // but put into RHI for immediate testing
+    static constexpr U32 m_MaxFramesInFlight = 3;
+    std::array<VkSemaphore, m_MaxFramesInFlight> m_TimelineSemaphores{ VK_NULL_HANDLE };
     std::unique_ptr<ResourceManagerType> m_ResourceManager;
 };
 

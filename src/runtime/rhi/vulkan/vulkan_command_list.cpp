@@ -209,6 +209,7 @@ void VulkanCommandList::SetRootConstants(PipelineBindPoint point,
         stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
     }
 
+    // TODO gotta update slang for push constants
     vkCmdPushConstants(m_CommandBuffer,
                        pipelineLayout,
                        stageFlags,
@@ -217,10 +218,9 @@ void VulkanCommandList::SetRootConstants(PipelineBindPoint point,
                        data);
 }
 
-void VulkanCommandList::SetDescriptorTable(
-    [[maybe_unused]] PipelineBindPoint point,
-    [[maybe_unused]] BufferHandle bufferHandle,
-    [[maybe_unused]] U32 bindIndex)
+void VulkanCommandList::SetDescriptorTable(PipelineBindPoint point,
+                                           BufferHandle bufferHandle,
+                                           U32 bindIndex)
 {
     VkPipelineBindPoint bindPoint = (point == PipelineBindPoint::Graphics)
     ? VK_PIPELINE_BIND_POINT_GRAPHICS

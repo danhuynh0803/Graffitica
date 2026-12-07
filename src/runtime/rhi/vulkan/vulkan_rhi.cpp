@@ -188,6 +188,8 @@ Vulkan_RHI::Vulkan_RHI(SDL_Window* window)
             candidateFeatures13.pNext = &candidateUnifiedImageLayouts;
             vkGetPhysicalDeviceFeatures2(candidate, &candidateFeatures);
             if (!candidateFeatures12.timelineSemaphore ||
+                !candidateFeatures12.runtimeDescriptorArray ||
+                !candidateFeatures12.shaderSampledImageArrayNonUniformIndexing ||
                 !candidateFeatures13.dynamicRendering  ||
                 !candidateFeatures13.synchronization2)
                 continue;
@@ -283,6 +285,8 @@ Vulkan_RHI::Vulkan_RHI(SDL_Window* window)
             VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES
         };
         features12.timelineSemaphore = VK_TRUE;
+        features12.runtimeDescriptorArray = VK_TRUE;
+        features12.shaderSampledImageArrayNonUniformIndexing = VK_TRUE;
         features12.pNext = &features13;
 
         VkDeviceCreateInfo deviceInfo{VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO};
@@ -304,6 +308,22 @@ Vulkan_RHI::Vulkan_RHI(SDL_Window* window)
         commandPoolCI.flags = VK_COMMAND_POOL_CREATE_RESET_COMMAND_BUFFER_BIT;
         CheckVk(vkCreateCommandPool(m_Device, &commandPoolCI, nullptr, &m_CommandPool), "vkCreateCommandPool");
 
+        // Sync Structures Creation (just timeline)
+        VkSemaphoreTypeCreateInfo semaphoreTypeCI{};
+        semaphoreTypeCI.sType = VK_STRUCTURE_TYPE_SEMAPHORE_TYPE_CREATE_INFO;
+        semaphoreTypeCI.initialValue = 0;
+        semaphoreTypeCI.semaphoreType = VK_SEMAPHORE_TYPE_TIMELINE;
+        
+        VkSemaphoreCreateInfo semaphoreCI{};
+        semaphoreCI.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+        semaphoreCI.pNext = &semaphoreTypeCI;
+        semaphoreCI.flags = 0;
+        
+        for (int i = 0; i < m_MaxFramesInFlight; ++i) {
+            CheckVk(vkCreateSemaphore(m_Device, &semaphoreCI, nullptr, &m_TimelineSemaphores[i]), "vkCreateSemaphore");
+        }
+        
+        // VMA Allocator Creation
         VmaAllocatorCreateInfo allocatorInfo{};
         allocatorInfo.flags = VMA_ALLOCATOR_CREATE_BUFFER_DEVICE_ADDRESS_BIT;
         allocatorInfo.instance = m_Instance;

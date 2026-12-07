@@ -19,6 +19,9 @@ constexpr const char* OptionalDeviceExtensions[] = {
     VK_KHR_PRESENT_ID_EXTENSION_NAME,
     VK_KHR_PRESENT_WAIT_EXTENSION_NAME,
     VK_EXT_DESCRIPTOR_BUFFER_EXTENSION_NAME,
+    // Descriptor indexing is core in Vulkan 1.2, but enable the extension name
+    // when the implementation still advertises it for older API compatibility.
+    VK_EXT_DESCRIPTOR_INDEXING_EXTENSION_NAME,
     VK_KHR_UNIFIED_IMAGE_LAYOUTS_EXTENSION_NAME
 };
 
