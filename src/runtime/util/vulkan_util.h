@@ -1,5 +1,7 @@
 #pragma once
 
+#include <csignal>
+#include <cstdlib>
 #include <algorithm>
 #include <cstdint>
 #include <iostream>
@@ -7,9 +9,14 @@
 #include <string>
 #include <vector>
 
+#if defined(_MSC_VER)
+#include <intrin.h>
+#endif
+
 #include <vulkan/vulkan.h>
 
 #include "rhi/formats.h"
+#include "rhi/vulkan/vulkan_config.h"
 
 namespace gr::util
 {
@@ -119,7 +126,21 @@ inline VKAPI_ATTR VkBool32 VKAPI_CALL VulkanDebugCallback(
     void*)
 {
     if (severity >= VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT)
+    {
         std::cerr << "Vulkan validation: " << callbackData->pMessage << '\n';
+
+        if (severity >= VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT &&
+            gr::rhi::kCrashOnVulkanValidationError)
+        {
+            std::cerr.flush();
+#if defined(_MSC_VER)
+            __debugbreak();
+#elif defined(SIGTRAP)
+            std::raise(SIGTRAP);
+#endif
+            std::abort();
+        }
+    }
 
     return VK_FALSE;
 }
