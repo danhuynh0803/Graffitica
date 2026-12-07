@@ -325,7 +325,7 @@ EditorLayer::EditorLayer(const std::string& name)
     // TODO test layout later when textures and cbs are added
     // would prefer to get vk rhi up first to test before the
     // design incurs more tech debt somewhere
-    std::vector<rhi::DescriptorSetBinding> setBindings(2);
+    std::vector<rhi::DescriptorSetBinding> setBindings(3);
     // camera CBV
     setBindings[0] = rhi::DescriptorSetBinding{
         .binding = 0,
@@ -340,7 +340,14 @@ EditorLayer::EditorLayer(const std::string& name)
         .descriptorCount = 1,
         .stageFlags = rhi::ShaderStageFlagBits::PIXEL_BIT
     };
-
+    // Linear sampler
+    setBindings[2] = rhi::DescriptorSetBinding{
+        .binding = 2,
+        .descriptorType = DescriptorResourceType::Sampler,
+        .descriptorCount = 1,
+        .stageFlags = rhi::ShaderStageFlagBits::PIXEL_BIT
+    };
+    
     rhi::DepthStencilState dsState {};
     dsState.depthEnable = true;
     dsState.depthFunc = rhi::GrComparisonFunc::LESS;
