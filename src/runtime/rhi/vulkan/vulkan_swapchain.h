@@ -45,7 +45,7 @@ private:
         VkCommandBuffer commandBuffer = VK_NULL_HANDLE;
     };
 
-    void CreateSwapchainResources();
+    void CreateSwapchainResources(VkFormat desiredFormat);
     void DestroySwapchainResources();
     void CreateFrameSync();
     void DestroyFrameSync();

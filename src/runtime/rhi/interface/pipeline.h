@@ -82,11 +82,23 @@ enum class PipelineBindPoint
     Compute,
 };
 
+// TODO
+// Just for VK pipelines - dynamicRenderingInfo needs attachment context
+// Would also need to specify viewmask later
+struct AttachmentState
+{
+    U32 colorAttachmentCount {0};
+    std::vector<GrFormat> colorFormats;
+    GrFormat depthFormat;
+    GrFormat stencilFormat;
+};
+
 struct GraphicsPipelineDesc
 {
     PrimitiveTopology topology = PrimitiveTopology::TriangleList;
     RasterizerState rasterizerState;
     DepthStencilState depthStencilState;
+    AttachmentState attachmentState;
     PipelineLayout pipelineLayout;
     std::vector<InputLayoutState> inputLayoutStates;
     SamplerDesc* pSamplerDesc;

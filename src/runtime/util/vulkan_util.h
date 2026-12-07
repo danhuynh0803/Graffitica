@@ -28,6 +28,9 @@ inline VkFormat ToVkFormat(GrFormat format)
     switch (format)
     {
     case GrFormat::R8G8B8A8_UNORM:      return VK_FORMAT_R8G8B8A8_UNORM;
+    case GrFormat::B8G8R8A8_UNORM:      return VK_FORMAT_B8G8R8A8_UNORM;
+    case GrFormat::R8G8B8A8_SRGB:       return VK_FORMAT_R8G8B8A8_SRGB;
+    case GrFormat::B8G8R8A8_SRGB:       return VK_FORMAT_B8G8R8A8_SRGB;
     case GrFormat::R8_UNORM:            return VK_FORMAT_R8_UNORM;
     case GrFormat::R8_SNORM:            return VK_FORMAT_R8_SNORM;
     case GrFormat::R16_UINT:            return VK_FORMAT_R16_UINT;
@@ -40,10 +43,36 @@ inline VkFormat ToVkFormat(GrFormat format)
     case GrFormat::R32G32B32A32_SINT:   return VK_FORMAT_R32G32B32A32_SINT;
     case GrFormat::R32G32B32A32_SFLOAT: return VK_FORMAT_R32G32B32A32_SFLOAT;
     case GrFormat::D32_SFLOAT:          return VK_FORMAT_D32_SFLOAT;
-    case GrFormat::UNDEFINED:
+    case GrFormat::UNDEFINED:           return VK_FORMAT_UNDEFINED;
     case GrFormat::COUNT:
     default:
         throw std::runtime_error("Vulkan: unsupported or undefined resource format");
+    }
+}
+
+inline GrFormat FromVkFormat(VkFormat format)
+{
+    switch (format)
+    {
+    case VK_FORMAT_R8G8B8A8_UNORM:      return GrFormat::R8G8B8A8_UNORM;
+    case VK_FORMAT_B8G8R8A8_UNORM:      return GrFormat::B8G8R8A8_UNORM;
+    case VK_FORMAT_R8G8B8A8_SRGB:       return GrFormat::R8G8B8A8_SRGB;
+    case VK_FORMAT_B8G8R8A8_SRGB:       return GrFormat::B8G8R8A8_SRGB;
+    case VK_FORMAT_R8_UNORM:            return GrFormat::R8_UNORM;
+    case VK_FORMAT_R8_SNORM:            return GrFormat::R8_SNORM;
+    case VK_FORMAT_R16_UINT:            return GrFormat::R16_UINT;
+    case VK_FORMAT_R32_UINT:            return GrFormat::R32_UINT;
+    case VK_FORMAT_R32G32_SFLOAT:       return GrFormat::R32G32_SFLOAT;
+    case VK_FORMAT_R32G32B32_UINT:      return GrFormat::R32G32B32_UINT;
+    case VK_FORMAT_R32G32B32_SINT:      return GrFormat::R32G32B32_SINT;
+    case VK_FORMAT_R32G32B32_SFLOAT:    return GrFormat::R32G32B32_SFLOAT;
+    case VK_FORMAT_R32G32B32A32_UINT:   return GrFormat::R32G32B32A32_UINT;
+    case VK_FORMAT_R32G32B32A32_SINT:   return GrFormat::R32G32B32A32_SINT;
+    case VK_FORMAT_R32G32B32A32_SFLOAT: return GrFormat::R32G32B32A32_SFLOAT;
+    case VK_FORMAT_D32_SFLOAT:          return GrFormat::D32_SFLOAT;
+    case VK_FORMAT_UNDEFINED:           return GrFormat::UNDEFINED;
+    default:
+        throw std::runtime_error("Vulkan: unsupported VkFormat");
     }
 }
 
@@ -52,6 +81,9 @@ inline U32 GetFormatSize(GrFormat format)
     switch (format)
     {
     case GrFormat::R8G8B8A8_UNORM:
+    case GrFormat::B8G8R8A8_UNORM:
+    case GrFormat::R8G8B8A8_SRGB:
+    case GrFormat::B8G8R8A8_SRGB:
     case GrFormat::R32_UINT:
     case GrFormat::D32_SFLOAT:
         return 4;

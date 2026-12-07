@@ -356,6 +356,14 @@ EditorLayer::EditorLayer(const std::string& name)
 
     pipelineDesc.pipelineLayout.descriptorSetBindings = setBindings;
 
+    rhi::AttachmentState attachmentState {
+        .colorAttachmentCount = 1,
+        .colorFormats = { pSwapchain->GetSurfaceFormat() },//::GrFormat::B8G8R8A8_UNORM },
+        .depthFormat = rhi::GrFormat::D32_SFLOAT,
+        .stencilFormat = rhi::GrFormat::UNDEFINED
+    };
+    pipelineDesc.attachmentState = attachmentState;
+    
     gPipelineHandle = pRHI->CreateGraphicsPipeline(pipelineDesc);
 
     // compute rhi pipeline test

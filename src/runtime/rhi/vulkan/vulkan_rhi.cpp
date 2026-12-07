@@ -157,6 +157,7 @@ Vulkan_RHI::Vulkan_RHI(SDL_Window* window)
         const std::span<const char* const> deviceExtensionNames = GetRequiredVulkanDeviceExtensions();
         std::vector<const char*> enabledDeviceExtensions;
         bool unifiedImageLayoutsSupported = false;
+        bool dynamicRenderingUnusedAttachmentsSupported = false;
         for (VkPhysicalDevice candidate : physicalDevices)
         {
             const std::vector<VkExtensionProperties> supportedExtensions = GetDeviceExtensions(candidate);
@@ -177,15 +178,26 @@ Vulkan_RHI::Vulkan_RHI(SDL_Window* window)
             VkPhysicalDeviceUnifiedImageLayoutsFeaturesKHR candidateUnifiedImageLayouts{
                 VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_UNIFIED_IMAGE_LAYOUTS_FEATURES_KHR
             };
+            VkPhysicalDeviceDynamicRenderingUnusedAttachmentsFeaturesEXT candidateDynamicRenderingUnusedAttachments{
+                VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_UNUSED_ATTACHMENTS_FEATURES_EXT
+            };
             VkPhysicalDeviceVulkan12Features candidateFeatures12{
                 VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES
             };
             VkPhysicalDeviceFeatures2 candidateFeatures{
                 VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2
             };
+            const char* dynamicRenderingUnusedAttachmentsExtension =
+                VK_EXT_DYNAMIC_RENDERING_UNUSED_ATTACHMENTS_EXTENSION_NAME;
+            const bool candidateHasDynamicRenderingUnusedAttachments = HasDeviceExtensions(
+                supportedExtensions,
+                std::span<const char* const>(&dynamicRenderingUnusedAttachmentsExtension, 1));
             candidateFeatures.pNext = &candidateFeatures12;
             candidateFeatures12.pNext = &candidateFeatures13;
             candidateFeatures13.pNext = &candidateUnifiedImageLayouts;
+            candidateUnifiedImageLayouts.pNext = candidateHasDynamicRenderingUnusedAttachments
+                ? &candidateDynamicRenderingUnusedAttachments
+                : nullptr;
             vkGetPhysicalDeviceFeatures2(candidate, &candidateFeatures);
             if (!candidateFeatures12.timelineSemaphore ||
                 !candidateFeatures12.bufferDeviceAddress ||
@@ -225,6 +237,9 @@ Vulkan_RHI::Vulkan_RHI(SDL_Window* window)
             m_GraphicsQueueFamilyIndex = *graphicsFamily;
             m_PresentQueueFamilyIndex = *presentFamily;
             unifiedImageLayoutsSupported = candidateUnifiedImageLayouts.unifiedImageLayouts;
+            dynamicRenderingUnusedAttachmentsSupported =
+                candidateHasDynamicRenderingUnusedAttachments &&
+                candidateDynamicRenderingUnusedAttachments.dynamicRenderingUnusedAttachments;
 
             // TODO create async compute queue later
             enabledDeviceExtensions.insert(enabledDeviceExtensions.end(),
@@ -281,7 +296,24 @@ Vulkan_RHI::Vulkan_RHI(SDL_Window* window)
             {
                 return std::string(extensionName) == VK_KHR_UNIFIED_IMAGE_LAYOUTS_EXTENSION_NAME;
             });
-        features13.pNext = unifiedImageLayoutsExtensionEnabled ? &unifiedImageLayoutsFeatures : nullptr;
+        VkPhysicalDeviceDynamicRenderingUnusedAttachmentsFeaturesEXT dynamicRenderingUnusedAttachmentsFeatures{
+            VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_DYNAMIC_RENDERING_UNUSED_ATTACHMENTS_FEATURES_EXT
+        };
+        const bool dynamicRenderingUnusedAttachmentsExtensionEnabled = std::any_of(
+            enabledDeviceExtensions.begin(), enabledDeviceExtensions.end(),
+            [](const char* extensionName)
+            {
+                return std::string(extensionName) == VK_EXT_DYNAMIC_RENDERING_UNUSED_ATTACHMENTS_EXTENSION_NAME;
+            });
+        dynamicRenderingUnusedAttachmentsFeatures.dynamicRenderingUnusedAttachments =
+            dynamicRenderingUnusedAttachmentsSupported ? VK_TRUE : VK_FALSE;
+        if (dynamicRenderingUnusedAttachmentsExtensionEnabled)
+            unifiedImageLayoutsFeatures.pNext = &dynamicRenderingUnusedAttachmentsFeatures;
+        features13.pNext = unifiedImageLayoutsExtensionEnabled
+            ? static_cast<void*>(&unifiedImageLayoutsFeatures)
+            : (dynamicRenderingUnusedAttachmentsExtensionEnabled
+                ? static_cast<void*>(&dynamicRenderingUnusedAttachmentsFeatures)
+                : nullptr);
         VkPhysicalDeviceVulkan12Features features12{
             VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES
         };

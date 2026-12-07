@@ -159,6 +159,9 @@ inline DXGI_FORMAT ToDXGIFormat(GrFormat fmt)
     switch (fmt)
     {
     case GrFormat::R8G8B8A8_UNORM:          return DXGI_FORMAT_R8G8B8A8_UNORM;
+    case GrFormat::B8G8R8A8_UNORM:          return DXGI_FORMAT_B8G8R8A8_UNORM;
+    case GrFormat::R8G8B8A8_SRGB:           return DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
+    case GrFormat::B8G8R8A8_SRGB:           return DXGI_FORMAT_B8G8R8A8_UNORM_SRGB;
     case GrFormat::R8_UNORM:                return DXGI_FORMAT_R8_UNORM;
     case GrFormat::R8_SNORM:                return DXGI_FORMAT_R8_SNORM;
     case GrFormat::R16_UINT:                return DXGI_FORMAT_R16_UINT;

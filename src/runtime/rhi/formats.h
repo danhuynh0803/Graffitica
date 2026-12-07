@@ -66,6 +66,9 @@ enum class GrFormat : uint32_t
 {
     UNDEFINED = 0,
     R8G8B8A8_UNORM,
+    B8G8R8A8_UNORM,
+    R8G8B8A8_SRGB,
+    B8G8R8A8_SRGB,
     R8_UNORM,
     R8_SNORM,
     R16_UINT,
@@ -89,6 +92,9 @@ inline U32 FormatToByteSize(GrFormat format)
     switch (format)
     {
     case GrFormat::R8G8B8A8_UNORM:
+    case GrFormat::B8G8R8A8_UNORM:
+    case GrFormat::R8G8B8A8_SRGB:
+    case GrFormat::B8G8R8A8_SRGB:
     case GrFormat::D32_SFLOAT:
         return 4;
     case GrFormat::R32G32_SFLOAT:

@@ -14,22 +14,17 @@
 namespace gr::rhi
 {
 using gr::util::CheckVk;
+using gr::util::FromVkFormat;
+using gr::util::ToVkFormat;
 
 namespace
 {
 
-VkSurfaceFormatKHR ChooseSurfaceFormat(const std::vector<VkSurfaceFormatKHR>& formats)
+VkSurfaceFormatKHR ChooseSurfaceFormat(VkFormat desiredFormat, const std::vector<VkSurfaceFormatKHR>& formats)
 {
     for (const VkSurfaceFormatKHR& format : formats)
     {
-        if (format.format == VK_FORMAT_B8G8R8A8_UNORM &&
-            format.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
-            return format;
-    }
-
-    for (const VkSurfaceFormatKHR& format : formats)
-    {
-        if (format.format == VK_FORMAT_R8G8B8A8_UNORM &&
+        if (format.format == desiredFormat &&
             format.colorSpace == VK_COLOR_SPACE_SRGB_NONLINEAR_KHR)
             return format;
     }
@@ -72,7 +67,7 @@ VulkanSwapchain::VulkanSwapchain(const SwapchainProperties& properties, Vulkan_R
         CheckVk(vkCreateCommandPool(m_RHI->GetDevice(), &poolInfo, nullptr, &m_CommandPool),
             "vkCreateCommandPool");
 
-        CreateSwapchainResources();
+        CreateSwapchainResources(ToVkFormat(properties.format));
         CreateFrameSync();
     }
     catch (...)
@@ -103,7 +98,7 @@ VulkanSwapchain::~VulkanSwapchain()
     }
 }
 
-void VulkanSwapchain::CreateSwapchainResources()
+void VulkanSwapchain::CreateSwapchainResources(VkFormat desiredFormat)
 {
     VkSurfaceCapabilitiesKHR capabilities{};
     CheckVk(vkGetPhysicalDeviceSurfaceCapabilitiesKHR(
@@ -118,7 +113,10 @@ void VulkanSwapchain::CreateSwapchainResources()
     CheckVk(vkGetPhysicalDeviceSurfaceFormatsKHR(
         m_RHI->GetPhysicalDevice(), m_RHI->GetSurface(), &formatCount, formats.data()),
         "vkGetPhysicalDeviceSurfaceFormatsKHR");
-    const VkSurfaceFormatKHR surfaceFormat = ChooseSurfaceFormat(formats);
+    const VkSurfaceFormatKHR surfaceFormat = ChooseSurfaceFormat(desiredFormat, formats);
+    // In the case where HW does not support desired format, we use the fallback and update
+    // the GrFormat field to reflect the newest format
+    m_SwapchainFormat = FromVkFormat(surfaceFormat.format);
 
     VkExtent2D extent = capabilities.currentExtent;
     if (extent.width == std::numeric_limits<U32>::max())
@@ -386,7 +384,7 @@ void VulkanSwapchain::Recreate()
 
     CheckVk(vkDeviceWaitIdle(m_RHI->GetDevice()), "vkDeviceWaitIdle");
     DestroySwapchainResources();
-    CreateSwapchainResources();
+    CreateSwapchainResources(ToVkFormat(m_SwapchainFormat));
     m_CurrentImageIndex = 0;
 }
 

@@ -305,20 +305,33 @@ VulkanGraphicsPipeline::VulkanGraphicsPipeline(Vulkan_RHI* rhi, const GraphicsPi
         .pDynamicStates = dynamicStates,
 	};
 	
-	VkPipelineColorBlendStateCreateInfo colorBlendCI{
+    // AttachmentState context
+    // Pipeline still requires attachment info
+    // TODO any extension that can bypass to make usage more similar to D3D12?
+    const auto& attachmentState = desc.attachmentState;
+    std::vector<VkFormat> colorFormats;
+    for (int i = 0; i < attachmentState.colorAttachmentCount; ++i)
+    {
+        colorFormats.push_back(ToVkFormat(attachmentState.colorFormats[i]));
+    }
+	VkPipelineRenderingCreateInfo renderingCI{
+        .sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO,
+        .colorAttachmentCount = attachmentState.colorAttachmentCount,
+        .pColorAttachmentFormats = colorFormats.data(),
+        .depthAttachmentFormat = ToVkFormat(attachmentState.depthFormat),
+        .stencilAttachmentFormat = ToVkFormat(attachmentState.stencilFormat),
+	};
+ 
+    std::vector<VkPipelineColorBlendAttachmentState> blendStates{};
+    for (int i = 0; i < attachmentState.colorAttachmentCount; ++i) {
+        blendStates.push_back({});
+    }
+ 	VkPipelineColorBlendStateCreateInfo colorBlendCI{
         .sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO,
         .logicOpEnable = VK_FALSE,
         .logicOp = VK_LOGIC_OP_COPY,
-        .attachmentCount = 0,
-        .pAttachments = nullptr,
-	};
-	
-	VkPipelineRenderingCreateInfo renderingCI{
-        .sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO,
-        .colorAttachmentCount = 0,
-        .pColorAttachmentFormats = nullptr,
-        .depthAttachmentFormat = VK_FORMAT_UNDEFINED,
-        .stencilAttachmentFormat = VK_FORMAT_UNDEFINED,
+        .attachmentCount = attachmentState.colorAttachmentCount,
+        .pAttachments = blendStates.data(),
 	};
     
     // For now set it all dynamic so that workflow better matches d3d12
