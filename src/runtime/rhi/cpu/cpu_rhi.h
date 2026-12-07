@@ -74,6 +74,11 @@ public:
         auto* commandList = static_cast<CPUCommandList*>(cmdlist.pNativeCmdList.get());
         commandList->Execute(*this);
     }
+
+    void Present(ISwapchain* swapchain) override
+    {
+        swapchain->Present();
+    }
     
     void WaitForQueueCompletion(void*, void*)
     {

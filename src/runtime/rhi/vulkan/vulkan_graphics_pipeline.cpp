@@ -222,7 +222,7 @@ VulkanGraphicsPipeline::VulkanGraphicsPipeline(Vulkan_RHI* rhi, const GraphicsPi
     
 	VkDescriptorSetLayoutCreateInfo descriptorSetLayoutCI{
 		.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
-  		.bindingCount = static_cast<U32>(desc.pipelineLayout.descriptorSetBindings.size()),
+  		.bindingCount = static_cast<U32>(layoutBindings.size()),
     	.pBindings = layoutBindings.data()
     };
 	

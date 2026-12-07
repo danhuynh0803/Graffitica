@@ -40,10 +40,7 @@ public:
     virtual RHICommandList CreateCommandList(CommandListType type) = 0;
     virtual void ExecuteCommandList(const RHICommandList& cmdlist) = 0;
 
-    virtual void Present(ISwapchain* swapchain)
-    {
-        swapchain->Present();
-    }
+    virtual void Present(ISwapchain* swapchain) = 0;
 
     virtual void WaitForQueueCompletion(void* queue = nullptr, void* fence = nullptr) = 0;
 

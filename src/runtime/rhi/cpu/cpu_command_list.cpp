@@ -59,7 +59,7 @@ void CPUCommandList::SetRenderTargets(U32 count, TextureHandle views[], TextureH
 
 void CPUCommandList::SetVertexBuffers(U32 count, BufferHandle views[])
 {
-    m_NumVertexBuffers = std::min<U32>(count, m_VertexBufferHandles.size());
+    m_NumVertexBuffers = std::min<U32>(count, static_cast<U32>(m_VertexBufferHandles.size()));
     std::copy_n(views, m_NumVertexBuffers, m_VertexBufferHandles.begin());
 }
 

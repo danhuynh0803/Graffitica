@@ -63,6 +63,7 @@ public:
 
     [[nodiscard]] RHICommandList CreateCommandList(CommandListType type) override;
     void ExecuteCommandList(const RHICommandList& cmdlist) override;
+    void Present(ISwapchain* swapchain) override;
     void WaitForQueueCompletion(void* queue = nullptr, void* fence = nullptr) override;
 
 private:
@@ -77,11 +78,15 @@ private:
     U32 m_PresentQueueFamilyIndex = UINT32_MAX;
     VkCommandPool m_CommandPool = VK_NULL_HANDLE;
     VmaAllocator m_Allocator = VK_NULL_HANDLE;
+    
     // Sync structures
     // TODO later move timeline semaphores to more of a rendergraph struct
     // but put into RHI for immediate testing
     static constexpr U32 m_MaxFramesInFlight = 3;
     std::array<VkSemaphore, m_MaxFramesInFlight> m_TimelineSemaphores{ VK_NULL_HANDLE };
+    // TODO later move to RenderGraph, but hardcode just to test RHI compatability with d3d12
+    static constexpr U64 m_GraphicsSignalValue = 1, m_PresentWaitValue = 1;
+    
     std::unique_ptr<ResourceManagerType> m_ResourceManager;
 };
 

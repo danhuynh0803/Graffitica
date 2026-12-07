@@ -69,7 +69,7 @@ public:
     //void SetConstantBuffer(RHICommandList& cmdlist, BufferHandle bufferHandle, U32 bindIndex);
     //void SetConstantBuffer(RHICommandList& cmdlist, BufferHandle bufferHandle, U32 bindIndex);
     //void SetResourceHeaps(RHICommandList& cmdlist, const std::vector<DescriptorResourceType>& descriptorTypesToBind);
-    void Present(D3D12Swapchain* pSwapchain);
+    void Present(ISwapchain* swapchain) override;
 
     // Not passing a queue or fence will prompt usage of the backend queue and fence resources
     // We'd mostly be using the backend queue, but have the flexibility to use different fences

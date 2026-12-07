@@ -188,6 +188,7 @@ Vulkan_RHI::Vulkan_RHI(SDL_Window* window)
             candidateFeatures13.pNext = &candidateUnifiedImageLayouts;
             vkGetPhysicalDeviceFeatures2(candidate, &candidateFeatures);
             if (!candidateFeatures12.timelineSemaphore ||
+                !candidateFeatures12.bufferDeviceAddress ||
                 !candidateFeatures12.runtimeDescriptorArray ||
                 !candidateFeatures12.shaderSampledImageArrayNonUniformIndexing ||
                 !candidateFeatures13.dynamicRendering  ||
@@ -285,7 +286,9 @@ Vulkan_RHI::Vulkan_RHI(SDL_Window* window)
             VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_VULKAN_1_2_FEATURES
         };
         features12.timelineSemaphore = VK_TRUE;
+        features12.bufferDeviceAddress = VK_TRUE;
         features12.runtimeDescriptorArray = VK_TRUE;
+        features12.descriptorIndexing = VK_TRUE;
         features12.shaderSampledImageArrayNonUniformIndexing = VK_TRUE;
         features12.pNext = &features13;
 
@@ -462,21 +465,37 @@ RHICommandList Vulkan_RHI::CreateCommandList([[maybe_unused]] CommandListType ty
     return cmdlist;
 }
 
-void Vulkan_RHI::ExecuteCommandList([[maybe_unused]] const RHICommandList& cmdlist)
+void Vulkan_RHI::ExecuteCommandList(const RHICommandList& cmdlist)
 {
     auto vkCmdlist = static_cast<VulkanCommandList*>(cmdlist.pNativeCmdList.get());
     const auto vkCmdBuffer = vkCmdlist->GetRawCommandBuffer();
+    
+    U64 waitValues[1] = {0};
+    VkTimelineSemaphoreSubmitInfo timelineSI{};
+    timelineSI.sType = VK_STRUCTURE_TYPE_TIMELINE_SEMAPHORE_SUBMIT_INFO;
+    timelineSI.pNext = nullptr;
+    timelineSI.waitSemaphoreValueCount = 1;
+    timelineSI.pWaitSemaphoreValues = waitValues;
+    timelineSI.signalSemaphoreValueCount = 1;
+    timelineSI.pSignalSemaphoreValues = &m_GraphicsSignalValue;
+    
+    VkSubmitInfo si{};
+    si.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
+    si.pNext = &timelineSI;
+    si.waitSemaphoreCount = 1;
+    si.pWaitSemaphores = &m_TimelineSemaphores[0];
+    VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+    si.pWaitDstStageMask = &waitStage;
+    si.signalSemaphoreCount = 1;
+    si.pSignalSemaphores = &m_TimelineSemaphores[0];
+    si.commandBufferCount = 1;
+    si.pCommandBuffers = &vkCmdBuffer;
+    CheckVk(vkQueueSubmit(m_GraphicsQueue, 1, &si, nullptr), "vkQueueSubmit");
+}
 
-    VkCommandBufferSubmitInfo cbsi {};
-    cbsi.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO;
-    cbsi.commandBuffer = vkCmdBuffer;
-    cbsi.deviceMask = 0;
-
-    VkSubmitInfo2 si{};
-    si.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO_2;
-    si.commandBufferInfoCount = 1;
-    si.pCommandBufferInfos = &cbsi;
-    CheckVk(vkQueueSubmit2(m_GraphicsQueue, 1, &si, nullptr), "vkQueueSubmit");
+void Vulkan_RHI::Present(ISwapchain* swapchain)
+{
+    swapchain->Present();
 }
 
 void Vulkan_RHI::WaitForQueueCompletion([[maybe_unused]] void* queue,

@@ -336,9 +336,9 @@ void D3D12_RHI::ExecuteCommandLists(const RHICommandList rhiCommandLists[], U32 
 
 
 
-void D3D12_RHI::Present(D3D12Swapchain* pSwapchain)
+void D3D12_RHI::Present(ISwapchain* swapchain)
 {
-    pSwapchain->m_RawSwapchain->Present(1, 0);
+    swapchain->Present();
 }
 
 void D3D12_RHI::WaitForQueueCompletion(void* pQueue, void* pFence)
