@@ -451,6 +451,8 @@ void EditorLayer::OnUpdate(double dt)
     // TODO later replace with RenderGraph/RenderPass
     cmdlist->BeginRecording();
 
+    cmdlist->TransitionResource(backBufferHndl, ResourceState::Present, ResourceState::RenderTarget);
+    
     // TODO begin renderpass should handle the clearing
     // but still keep flexibility of separate clear commands
     cmdlist->BeginRenderPass(
@@ -462,14 +464,15 @@ void EditorLayer::OnUpdate(double dt)
         .height = pSwapchain->GetHeight()
     });
 
-    cmdlist->TransitionResource(backBufferHndl, ResourceState::Present, ResourceState::RenderTarget);
-
     cmdlist->SetRenderTargets(1, &backBufferHndl, gDepthBufferHndl);
 
+    // TODO these separate commands were for D3D12, but these cmds should not
+    // be called inside an active renderpass instance (for dynamic rendering)
+    // Later update D3D12 to also set the clears using BeginRenderPass
     //cmdlist->ClearColor(backBufferHndl, { .4, .5, .7, 1.0 });
-    cmdlist->ClearColor(backBufferHndl, { .7, .7, .7, 1.0 });
-
-    cmdlist->ClearDepth(gDepthBufferHndl, 1.0f);
+    //cmdlist->ClearColor(backBufferHndl, { .7, .7, .7, 1.0 });
+    //cmdlist->ClearDepth(gDepthBufferHndl, 1.0f);
+    
     // TODO Separate rootsig/pipelinelayout setting from SetPipeline call
     //m_commandList->SetGraphicsRootSignature(m_rootSignature.Get());
     cmdlist->SetViewport(viewportDesc);

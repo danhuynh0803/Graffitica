@@ -112,7 +112,7 @@ void VulkanCommandList::SetScissor(const Rect2D& rect)
         },
         .extent {
             .width = static_cast<U32>(rect.right - rect.left),
-            .height = static_cast<U32>(rect.top - rect.bottom)
+            .height = static_cast<U32>(rect.bottom - rect.top) // top-left is origin (0,0)
         }
     };
 	vkCmdSetScissor(m_CommandBuffer, 0, 1, &scissor);
