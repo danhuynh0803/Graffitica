@@ -19,9 +19,9 @@ struct PSInput
     float2 uv : TEXCOORD;
 };
 
-[[vk::binding(1, 0)]]
+[[vk::binding(0, 1)]]
 Texture2D gTexture : register(t0);
-[[vk::binding(2, 0)]]
+[[vk::binding(1, 1)]]
 SamplerState gSamplerLinear : register(s0);
 
 [shader("vertex")]

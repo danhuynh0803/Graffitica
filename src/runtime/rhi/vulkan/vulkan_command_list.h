@@ -66,6 +66,11 @@ public:
         ResourceState newState) override;
 
 private:
+    void GetBoundPipelineLayout(PipelineBindPoint bindPoint,
+                                VkPipelineLayout* pOutLayout,
+                                VkShaderStageFlags* pOutStageFlags);
+
+private:
     Vulkan_RHI* m_RHI = nullptr;
     CommandListType m_Type = CommandListType::GRAPHICS;
     VkCommandBuffer m_CommandBuffer = VK_NULL_HANDLE;

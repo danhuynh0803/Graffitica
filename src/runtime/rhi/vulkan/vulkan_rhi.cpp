@@ -374,6 +374,7 @@ Vulkan_RHI::Vulkan_RHI(SDL_Window* window)
 
         CheckVk(vmaCreateAllocator(&allocatorInfo, &m_Allocator), "vmaCreateAllocator");
         m_ResourceManager = std::make_unique<ResourceManagerType>(this);
+        m_DescriptorRegistry = std::make_unique<VulkanDescriptorRegistry>(this);
     }
     catch (...)
     {

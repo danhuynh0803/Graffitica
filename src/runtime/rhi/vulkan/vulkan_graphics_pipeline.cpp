@@ -1,5 +1,6 @@
 #include "vulkan_graphics_pipeline.h"
 
+#include <algorithm>
 #include <stdexcept>
 
 #include "util/vulkan_util.h"
@@ -204,10 +205,13 @@ m_RHI(rhi)
         .pVertexAttributeDescriptions = vertexAttributes.data()
     };
     
-    // Convert RHI layout bindings to vk descriptorSetLayoutBindings
-    std::vector<VkDescriptorSetLayoutBinding> layoutBindings{};
+    // Build one Vulkan descriptor set layout for each set index used by the RHI layout.
     const auto& descriptorSetBindings = desc.pipelineLayout.descriptorSetBindings;
-    layoutBindings.reserve(descriptorSetBindings.size());
+    U32 descriptorSetLayoutCount = 0;
+    for (const auto& rhiBinding : descriptorSetBindings)
+        descriptorSetLayoutCount = std::max(descriptorSetLayoutCount, rhiBinding.set + 1);
+
+    std::vector<std::vector<VkDescriptorSetLayoutBinding>> bindingsBySet(descriptorSetLayoutCount);
     for (const auto& rhiBinding : descriptorSetBindings)
     {
         VkDescriptorSetLayoutBinding binding{
@@ -217,17 +221,21 @@ m_RHI(rhi)
             .stageFlags = ToVkShaderStageFlagBits(rhiBinding.stageFlags),
             .pImmutableSamplers = nullptr
         };
-        layoutBindings.emplace_back(binding);
+        bindingsBySet[rhiBinding.set].emplace_back(binding);
     }
-    
-    VkDescriptorSetLayoutCreateInfo descriptorSetLayoutCI{
-        .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
-        .bindingCount = static_cast<U32>(layoutBindings.size()),
-        .pBindings = layoutBindings.data()
-    };
-    
-    VkDescriptorSetLayout descriptorSetLayout;
-    vkCreateDescriptorSetLayout(m_RHI->GetDevice(), &descriptorSetLayoutCI, nullptr, &descriptorSetLayout);
+
+    m_DescriptorSetLayouts.resize(descriptorSetLayoutCount, VK_NULL_HANDLE);
+    for (U32 set = 0; set < descriptorSetLayoutCount; ++set)
+    {
+        VkDescriptorSetLayoutCreateInfo descriptorSetLayoutCI{
+            .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
+            .bindingCount = static_cast<U32>(bindingsBySet[set].size()),
+            .pBindings = bindingsBySet[set].data()
+        };
+        CheckVk(vkCreateDescriptorSetLayout(
+            m_RHI->GetDevice(), &descriptorSetLayoutCI, nullptr, &m_DescriptorSetLayouts[set]),
+            "vkCreateDescriptorSetLayout");
+    }
     
     VkPushConstantRange pushConstantRange{
         .stageFlags = VK_SHADER_STAGE_ALL_GRAPHICS,
@@ -236,8 +244,8 @@ m_RHI(rhi)
     };
     VkPipelineLayoutCreateInfo layoutCI{
         .sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
-        .setLayoutCount = 1,
-        .pSetLayouts = &descriptorSetLayout,
+        .setLayoutCount = static_cast<U32>(m_DescriptorSetLayouts.size()),
+        .pSetLayouts = m_DescriptorSetLayouts.data(),
         .pushConstantRangeCount = 1,
         .pPushConstantRanges = &pushConstantRange,
     };

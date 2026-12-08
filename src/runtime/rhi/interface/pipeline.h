@@ -55,6 +55,7 @@ struct RHIShader
 
 struct DescriptorSetBinding
 {
+    U32 set;
     U32 binding;
     DescriptorResourceType descriptorType;
     U32 descriptorCount;

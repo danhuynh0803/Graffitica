@@ -10,6 +10,7 @@
 #include "vulkan_graphics_pipeline.h"
 #include "vulkan_compute_pipeline.h"
 #include "vulkan_texture.h"
+#include "vulkan_descriptor_registry.h"
 
 namespace gr::rhi
 {
@@ -78,7 +79,7 @@ private:
     U32 m_PresentQueueFamilyIndex = UINT32_MAX;
     VkCommandPool m_CommandPool = VK_NULL_HANDLE;
     VmaAllocator m_Allocator = VK_NULL_HANDLE;
-    
+
     // Sync structures
     // TODO later move timeline semaphores to more of a rendergraph struct
     // but put into RHI for immediate testing
@@ -88,6 +89,7 @@ private:
     static constexpr U64 m_GraphicsSignalValue = 1, m_PresentWaitValue = 1;
     
     std::unique_ptr<ResourceManagerType> m_ResourceManager;
+    std::unique_ptr<VulkanDescriptorRegistry> m_DescriptorRegistry;
 };
 
 } // namespace gr::rhi

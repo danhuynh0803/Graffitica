@@ -7,6 +7,25 @@
 
 namespace gr::rhi
 {
+
+namespace // helpers
+{
+
+VkPipelineBindPoint ToVkPipelineBindPoint(gr::rhi::PipelineBindPoint bindPoint)
+{
+    switch (bindPoint)
+    {
+        case PipelineBindPoint::Graphics:
+            return VK_PIPELINE_BIND_POINT_GRAPHICS;
+        case PipelineBindPoint::Compute:
+            return VK_PIPELINE_BIND_POINT_COMPUTE;
+        default:
+            throw std::runtime_error("Vulkan RHI: PipelineBindPoint not supported");
+    }
+}
+
+} //namepace helpers
+
 using gr::util::CheckVk;
 
 VulkanCommandList::VulkanCommandList(Vulkan_RHI& rhi, CommandListType type)
@@ -27,8 +46,11 @@ VulkanCommandList::~VulkanCommandList() = default;
 void VulkanCommandList::BeginRecording()
 {
     CheckVk(vkResetCommandBuffer(m_CommandBuffer, 0), "vkResetCommandBuffer");
+    
+    // Reset cached pipeline fields
     m_BoundGraphicsPipeline = GraphicsPipelineHandle{};
-
+    m_BoundComputePipeline = ComputePipelineHandle{};
+    
     VkCommandBufferBeginInfo info{};
     info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
     info.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;
@@ -180,6 +202,26 @@ void VulkanCommandList::SetPipeline([[maybe_unused]] ComputePipelineHandle handl
     throw std::runtime_error("Vulkan RHI: compute pipelines are not implemented yet");
 }
 
+void VulkanCommandList::GetBoundPipelineLayout(PipelineBindPoint bindPoint,
+                                               VkPipelineLayout* pOutLayout,
+                                               VkShaderStageFlags* pOutStageFlags)
+{
+    *pOutStageFlags = VK_SHADER_STAGE_ALL_GRAPHICS;
+    if (bindPoint == PipelineBindPoint::Graphics)
+    {
+        if (m_BoundGraphicsPipeline == GraphicsPipelineHandle{})
+            throw std::runtime_error("Vulkan RHI: set a graphics pipeline before root constants");
+        *pOutLayout = m_RHI->GetPipeline(m_BoundGraphicsPipeline).GetPipelineLayout();
+    }
+    else
+    {
+        if (m_BoundComputePipeline == ComputePipelineHandle{})
+            throw std::runtime_error("Vulkan RHI: set a compute pipeline before root constants");
+        *pOutLayout = m_RHI->GetPipeline(m_BoundComputePipeline).GetPipelineLayout();
+        *pOutStageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
+    }
+}
+
 void VulkanCommandList::SetRootConstants(PipelineBindPoint point,
                                          void* data,
                                          size_t numBytes,
@@ -194,20 +236,9 @@ void VulkanCommandList::SetRootConstants(PipelineBindPoint point,
         throw std::runtime_error("Vulkan RHI: root constants exceed the 128-byte push-constant range");
 
     VkPipelineLayout pipelineLayout = VK_NULL_HANDLE;
-    VkShaderStageFlags stageFlags = VK_SHADER_STAGE_ALL_GRAPHICS;
-    if (point == PipelineBindPoint::Graphics)
-    {
-        if (m_BoundGraphicsPipeline == GraphicsPipelineHandle{})
-            throw std::runtime_error("Vulkan RHI: set a graphics pipeline before root constants");
-        pipelineLayout = m_RHI->GetPipeline(m_BoundGraphicsPipeline).GetPipelineLayout();
-    }
-    else
-    {
-        if (m_BoundComputePipeline == ComputePipelineHandle{})
-            throw std::runtime_error("Vulkan RHI: set a compute pipeline before root constants");
-        pipelineLayout = m_RHI->GetPipeline(m_BoundComputePipeline).GetPipelineLayout();
-        stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
-    }
+    VkShaderStageFlags stageFlags = 0;
+    
+    GetBoundPipelineLayout(point, &pipelineLayout, &stageFlags);
 
     // TODO gotta update slang for push constants
     vkCmdPushConstants(m_CommandBuffer,
@@ -222,16 +253,24 @@ void VulkanCommandList::SetDescriptorTable(PipelineBindPoint point,
                                            BufferHandle bufferHandle,
                                            U32 bindIndex)
 {
-    VkPipelineBindPoint bindPoint = (point == PipelineBindPoint::Graphics)
-    ? VK_PIPELINE_BIND_POINT_GRAPHICS
-    : VK_PIPELINE_BIND_POINT_COMPUTE;
+    VkShaderStageFlags stageFlags = 0;
+    VkPipelineLayout pipelineLayout = VK_NULL_HANDLE;
+    GetBoundPipelineLayout(point, &pipelineLayout, &stageFlags);
+    
+    // Get mapped descriptor set from resource handle
+    
     
     VkBindDescriptorSetsInfo descriptorSetsInfo{
         .sType = VK_STRUCTURE_TYPE_BIND_DESCRIPTOR_SETS_INFO,
-        //.stageFlags
+        .stageFlags = stageFlags,
+        .layout = pipelineLayout,
+        .firstSet = 0,
+        .descriptorSetCount = 1,
+        .pDescriptorSets = nullptr,
+        .dynamicOffsetCount = 0,
+        .pDynamicOffsets = nullptr
     };
-    // TODO
-    //vkCmdBindDescriptorSets2(m_CommandBuffer, &descriptorSetsInfo);
+    vkCmdBindDescriptorSets2(m_CommandBuffer, &descriptorSetsInfo);
 }
 
 void VulkanCommandList::ClearColor(TextureHandle resource, const vec4f& color)

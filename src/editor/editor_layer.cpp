@@ -328,6 +328,7 @@ EditorLayer::EditorLayer(const std::string& name)
     std::vector<rhi::DescriptorSetBinding> setBindings(3);
     // camera CBV
     setBindings[0] = rhi::DescriptorSetBinding{
+        .set = 0,
         .binding = 0,
         .descriptorType=DescriptorResourceType::ConstantBuffer,
         .descriptorCount = 1,
@@ -335,14 +336,16 @@ EditorLayer::EditorLayer(const std::string& name)
     };
     // Bindless SRV/Texture heap
     setBindings[1] = rhi::DescriptorSetBinding{
-        .binding = 1,
+        .set = 1,
+        .binding = 0,
         .descriptorType = DescriptorResourceType::ShaderResource,
         .descriptorCount = 1,
         .stageFlags = rhi::ShaderStageFlagBits::PIXEL_BIT
     };
     // Linear sampler
     setBindings[2] = rhi::DescriptorSetBinding{
-        .binding = 2,
+        .set = 1,
+        .binding = 1,
         .descriptorType = DescriptorResourceType::Sampler,
         .descriptorCount = 1,
         .stageFlags = rhi::ShaderStageFlagBits::PIXEL_BIT
