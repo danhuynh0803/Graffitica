@@ -1,5 +1,6 @@
 #pragma once
 
+#include <variant>
 #include <vector>
 #include "rhi/rasterizer_state.h"
 #include "rhi/resource.h"
@@ -44,7 +45,7 @@ struct RHIShader
     RHIShader(void* pInShaderByteCode, U32 inByteCodeLength, ShaderStageFlagBits _stageFlags)
       : pShaderByteCode(pInShaderByteCode), byteCodeLength(inByteCodeLength), stageFlags(_stageFlags)
     {}
-    
+
     U32 byteCodeLength = 0;
     const void* pShaderByteCode = nullptr;
     ShaderStageFlagBits stageFlags;
@@ -81,6 +82,31 @@ struct PipelineLayout
 {
     std::vector<DescriptorSetLayoutDesc> descriptorSets;
 };
+
+//=========================================================
+// DescriptorSet-related Structs
+struct BufferDescriptorDesc
+{
+    BufferHandle buffer;
+    U64 offset = 0;
+    U64 range = 0; // zero means the full buffer range
+};
+
+struct TextureDescriptorDesc
+{
+    TextureHandle texture;
+    SamplerDesc samplerDesc; // Specify the sampler params and lazily create the samplers within the DescriptorRegistry
+};
+
+using DescriptorResourceVariant = std::variant<BufferDescriptorDesc, TextureHandle>;
+
+struct DescriptorWriteDesc
+{
+    U32 binding;
+    U32 arrayElement = 0;
+    DescriptorResourceVariant resource;
+};
+//=========================================================
 
 enum class PipelineBindPoint
 {
@@ -122,6 +148,13 @@ struct GraphicsPipelineHandleTag;
 struct ComputePipelineHandleTag;
 using GraphicsPipelineHandle = RHIHandle<GraphicsPipelineHandleTag>;
 using ComputePipelineHandle = RHIHandle<ComputePipelineHandleTag>;
+
+struct DescriptorSetInstanceDesc
+{
+    GraphicsPipelineHandle pipeline;
+    U32 setIndex;
+    std::vector<DescriptorWriteDesc> writes;
+};
 
 struct RHIGraphicsPipeline
 {

@@ -202,24 +202,26 @@ void VulkanCommandList::SetPipeline([[maybe_unused]] ComputePipelineHandle handl
     throw std::runtime_error("Vulkan RHI: compute pipelines are not implemented yet");
 }
 
-void VulkanCommandList::GetBoundPipelineLayout(PipelineBindPoint bindPoint,
-                                               VkPipelineLayout* pOutLayout,
-                                               VkShaderStageFlags* pOutStageFlags)
+VulkanCommandList::BoundPipelineState VulkanCommandList::GetBoundPipelineLayout(PipelineBindPoint bindPoint)
 {
-    *pOutStageFlags = VK_SHADER_STAGE_ALL_GRAPHICS;
+    BoundPipelineState state{};
+    state.stageFlags = VK_SHADER_STAGE_ALL_GRAPHICS;
     if (bindPoint == PipelineBindPoint::Graphics)
     {
         if (m_BoundGraphicsPipeline == GraphicsPipelineHandle{})
             throw std::runtime_error("Vulkan RHI: set a graphics pipeline before root constants");
-        *pOutLayout = m_RHI->GetPipeline(m_BoundGraphicsPipeline).GetPipelineLayout();
+        state.graphicsPipeline = &m_RHI->GetPipeline(m_BoundGraphicsPipeline);
+        state.layout = state.graphicsPipeline->GetPipelineLayout();
     }
     else
     {
         if (m_BoundComputePipeline == ComputePipelineHandle{})
             throw std::runtime_error("Vulkan RHI: set a compute pipeline before root constants");
-        *pOutLayout = m_RHI->GetPipeline(m_BoundComputePipeline).GetPipelineLayout();
-        *pOutStageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
+        state.computePipeline = &m_RHI->GetPipeline(m_BoundComputePipeline);
+        state.layout = state.computePipeline->GetPipelineLayout();
+        state.stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
     }
+    return state;
 }
 
 void VulkanCommandList::SetRootConstants(PipelineBindPoint point,
@@ -235,15 +237,12 @@ void VulkanCommandList::SetRootConstants(PipelineBindPoint point,
     if (numBytes > maxRootConstantBytes)
         throw std::runtime_error("Vulkan RHI: root constants exceed the 128-byte push-constant range");
 
-    VkPipelineLayout pipelineLayout = VK_NULL_HANDLE;
-    VkShaderStageFlags stageFlags = 0;
-    
-    GetBoundPipelineLayout(point, &pipelineLayout, &stageFlags);
+    const BoundPipelineState boundPipeline = GetBoundPipelineLayout(point);
 
     // TODO gotta update slang for push constants
     vkCmdPushConstants(m_CommandBuffer,
-                       pipelineLayout,
-                       stageFlags,
+                       boundPipeline.layout,
+                       boundPipeline.stageFlags,
                        offset,
                        static_cast<U32>(numBytes),
                        data);
@@ -253,17 +252,14 @@ void VulkanCommandList::SetDescriptorTable(PipelineBindPoint point,
                                            BufferHandle bufferHandle,
                                            U32 bindIndex)
 {
-    VkShaderStageFlags stageFlags = 0;
-    VkPipelineLayout pipelineLayout = VK_NULL_HANDLE;
-    GetBoundPipelineLayout(point, &pipelineLayout, &stageFlags);
+    const BoundPipelineState boundPipeline = GetBoundPipelineLayout(point);
     
     // Get mapped descriptor set from resource handle
     
-    
     VkBindDescriptorSetsInfo descriptorSetsInfo{
         .sType = VK_STRUCTURE_TYPE_BIND_DESCRIPTOR_SETS_INFO,
-        .stageFlags = stageFlags,
-        .layout = pipelineLayout,
+        .stageFlags = boundPipeline.stageFlags,
+        .layout = boundPipeline.layout,
         .firstSet = 0,
         .descriptorSetCount = 1,
         .pDescriptorSets = nullptr,

@@ -8,6 +8,8 @@ namespace gr::rhi
 {
 
 class Vulkan_RHI;
+class VulkanGraphicsPipeline;
+class VulkanComputePipeline;
 
 class VulkanCommandList final : public ICommandList
 {
@@ -66,9 +68,15 @@ public:
         ResourceState newState) override;
 
 private:
-    void GetBoundPipelineLayout(PipelineBindPoint bindPoint,
-                                VkPipelineLayout* pOutLayout,
-                                VkShaderStageFlags* pOutStageFlags);
+    struct BoundPipelineState
+    {
+        VkPipelineLayout layout = VK_NULL_HANDLE;
+        VkShaderStageFlags stageFlags = 0;
+        VulkanGraphicsPipeline* graphicsPipeline = nullptr;
+        VulkanComputePipeline* computePipeline = nullptr;
+    };
+
+    [[nodiscard]] BoundPipelineState GetBoundPipelineLayout(PipelineBindPoint bindPoint);
 
 private:
     Vulkan_RHI* m_RHI = nullptr;

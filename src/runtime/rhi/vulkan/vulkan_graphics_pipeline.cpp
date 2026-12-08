@@ -269,10 +269,10 @@ m_RHI(rhi)
         .frontFace = ToVkFrontFace(rasterState.frontCounterClockwise),
         .depthBiasEnable = (rasterState.depthBias != 0 || rasterState.depthBiasClamp != 0.f ||
                             rasterState.slopeScaledDepthBias != 0.f) ? VK_TRUE : VK_FALSE,
-            .depthBiasConstantFactor = static_cast<float>(rasterState.depthBias),
-            .depthBiasClamp = rasterState.depthBiasClamp,
-            .depthBiasSlopeFactor = rasterState.slopeScaledDepthBias,
-            .lineWidth = 1.0f,
+        .depthBiasConstantFactor = static_cast<float>(rasterState.depthBias),
+        .depthBiasClamp = rasterState.depthBiasClamp,
+        .depthBiasSlopeFactor = rasterState.slopeScaledDepthBias,
+        .lineWidth = 1.0f,
     };
     
     VkPipelineMultisampleStateCreateInfo msaaCI{

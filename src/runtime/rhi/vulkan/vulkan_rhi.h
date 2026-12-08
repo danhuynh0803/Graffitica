@@ -56,6 +56,7 @@ public:
 
     [[nodiscard]] BufferHandle CreateBuffer(const BufferDesc& desc) override;
     [[nodiscard]] TextureHandle CreateTexture(const TextureDesc& desc) override;
+    [[nodiscard]] VkSampler CreateSampler(const SamplerDesc& desc);
     [[nodiscard]] TextureHandle ImportTexture(VulkanTextureResource&& resource);
     void ReleaseTexture(TextureHandle handle);
     [[nodiscard]] GraphicsPipelineHandle CreateGraphicsPipeline(const GraphicsPipelineDesc& desc) override;

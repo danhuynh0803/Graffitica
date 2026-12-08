@@ -396,6 +396,7 @@ void Vulkan_RHI::Shutdown()
 
         // Resources must release their VMA allocations before the allocator/device.
         m_ResourceManager.reset();
+        m_DescriptorRegistry.reset();
         if (m_CommandPool != VK_NULL_HANDLE)
         {
             vkDestroyCommandPool(m_Device, m_CommandPool, nullptr);
@@ -449,6 +450,14 @@ TextureHandle Vulkan_RHI::CreateTexture(const TextureDesc& desc)
         throw std::runtime_error("Vulkan: texture creation requested before device initialization");
 
     return m_ResourceManager->CreateTexture(desc);
+}
+
+VkSampler Vulkan_RHI::CreateSampler(const SamplerDesc& desc)
+{
+    if (!m_DescriptorRegistry)
+        throw std::runtime_error("Vulkan: sampler creation requested before device initialization");
+
+    return m_DescriptorRegistry->CreateSampler(desc);
 }
 
 TextureHandle Vulkan_RHI::ImportTexture(VulkanTextureResource&& resource)

@@ -88,7 +88,10 @@ private:
 
 struct BufferHandleTag;
 struct TextureHandleTag;
+struct DescriptorSetHandleTag;
 using BufferHandle = RHIHandle<BufferHandleTag>;
+using DescriptorSetHandle = RHIHandle<DescriptorSetHandleTag>;
+
 struct BufferDesc
 {
     U64 sizeInBytes;
