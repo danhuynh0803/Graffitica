@@ -55,11 +55,16 @@ struct RHIShader
 
 struct DescriptorSetBinding
 {
-    U32 set;
     U32 binding;
     DescriptorResourceType descriptorType;
     U32 descriptorCount;
     ShaderStageFlagBits stageFlags;
+};
+
+struct DescriptorSetLayoutDesc
+{
+    U32 set;
+    std::vector<DescriptorSetBinding> bindings;
 };
 
 struct RHIRootSignature
@@ -74,7 +79,7 @@ private:
 
 struct PipelineLayout
 {
-    std::vector<DescriptorSetBinding> descriptorSetBindings;
+    std::vector<DescriptorSetLayoutDesc> descriptorSets;
 };
 
 enum class PipelineBindPoint

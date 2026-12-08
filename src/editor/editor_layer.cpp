@@ -325,30 +325,34 @@ EditorLayer::EditorLayer(const std::string& name)
     // TODO test layout later when textures and cbs are added
     // would prefer to get vk rhi up first to test before the
     // design incurs more tech debt somewhere
-    std::vector<rhi::DescriptorSetBinding> setBindings(3);
+    //std::vector<rhi::DescriptorSetBinding> setBindings(3);
     // camera CBV
-    setBindings[0] = rhi::DescriptorSetBinding{
-        .set = 0,
+    rhi::DescriptorSetBinding cameraCBV = rhi::DescriptorSetBinding{
         .binding = 0,
         .descriptorType=DescriptorResourceType::ConstantBuffer,
         .descriptorCount = 1,
         .stageFlags=rhi::ShaderStageFlagBits::ALL_GRAPHICS
     };
     // Bindless SRV/Texture heap
-    setBindings[1] = rhi::DescriptorSetBinding{
-        .set = 1,
+    rhi::DescriptorSetBinding textureSRV = rhi::DescriptorSetBinding{
         .binding = 0,
         .descriptorType = DescriptorResourceType::ShaderResource,
         .descriptorCount = 1,
         .stageFlags = rhi::ShaderStageFlagBits::PIXEL_BIT
     };
     // Linear sampler
-    setBindings[2] = rhi::DescriptorSetBinding{
-        .set = 1,
+    rhi::DescriptorSetBinding sampler = rhi::DescriptorSetBinding{
         .binding = 1,
         .descriptorType = DescriptorResourceType::Sampler,
         .descriptorCount = 1,
         .stageFlags = rhi::ShaderStageFlagBits::PIXEL_BIT
+    };
+    
+    rhi::PipelineLayout pipelineLayout {
+        .descriptorSets = {
+            { .set = 0, .bindings = { cameraCBV } },
+            { .set = 1, .bindings = {textureSRV, sampler}}
+        }
     };
     
     rhi::DepthStencilState dsState {};
@@ -357,7 +361,7 @@ EditorLayer::EditorLayer(const std::string& name)
     dsState.depthWriteMask = rhi::GrDepthWriteMask::WriteAll;
     pipelineDesc.depthStencilState = dsState;
 
-    pipelineDesc.pipelineLayout.descriptorSetBindings = setBindings;
+    pipelineDesc.pipelineLayout = pipelineLayout;
 
     rhi::AttachmentState attachmentState {
         .colorAttachmentCount = 1,

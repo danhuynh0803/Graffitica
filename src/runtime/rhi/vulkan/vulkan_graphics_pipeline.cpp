@@ -206,22 +206,25 @@ m_RHI(rhi)
     };
     
     // Build one Vulkan descriptor set layout for each set index used by the RHI layout.
-    const auto& descriptorSetBindings = desc.pipelineLayout.descriptorSetBindings;
+    const auto& descriptorSetDescs = desc.pipelineLayout.descriptorSets;
     U32 descriptorSetLayoutCount = 0;
-    for (const auto& rhiBinding : descriptorSetBindings)
-        descriptorSetLayoutCount = std::max(descriptorSetLayoutCount, rhiBinding.set + 1);
+    for (const auto& setDesc : descriptorSetDescs)
+        descriptorSetLayoutCount = std::max(descriptorSetLayoutCount, setDesc.set + 1);
 
     std::vector<std::vector<VkDescriptorSetLayoutBinding>> bindingsBySet(descriptorSetLayoutCount);
-    for (const auto& rhiBinding : descriptorSetBindings)
+    for (const auto& setDesc : descriptorSetDescs)
     {
-        VkDescriptorSetLayoutBinding binding{
-            .binding = rhiBinding.binding,
-            .descriptorType = ToVkDescriptorType(rhiBinding.descriptorType),
-            .descriptorCount = rhiBinding.descriptorCount,
-            .stageFlags = ToVkShaderStageFlagBits(rhiBinding.stageFlags),
-            .pImmutableSamplers = nullptr
-        };
-        bindingsBySet[rhiBinding.set].emplace_back(binding);
+        for (const auto& rhiBinding : setDesc.bindings)
+        {
+            VkDescriptorSetLayoutBinding binding{
+                .binding = rhiBinding.binding,
+                .descriptorType = ToVkDescriptorType(rhiBinding.descriptorType),
+                .descriptorCount = rhiBinding.descriptorCount,
+                .stageFlags = ToVkShaderStageFlagBits(rhiBinding.stageFlags),
+                .pImmutableSamplers = nullptr
+            };
+            bindingsBySet[setDesc.set].emplace_back(binding);
+        }
     }
 
     m_DescriptorSetLayouts.resize(descriptorSetLayoutCount, VK_NULL_HANDLE);
