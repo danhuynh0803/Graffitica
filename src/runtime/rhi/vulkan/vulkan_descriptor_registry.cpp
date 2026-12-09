@@ -236,6 +236,7 @@ DescriptorSetHandle VulkanDescriptorRegistry::CreateDescriptorSet(VkDescriptorSe
         };
         
         // Map resource handle back to vulkan type
+        // buffer
         if (const auto* bufferDescriptor = std::get_if<BufferDescriptorDesc>(&writeDesc.resource))
         {
             auto* resource = static_cast<VulkanBufferResource*>(m_RHIInstance->GetResource(bufferDescriptor->buffer));
@@ -246,11 +247,12 @@ DescriptorSetHandle VulkanDescriptorRegistry::CreateDescriptorSet(VkDescriptorSe
             };
             writeSet.pBufferInfo = &descriptorBufferInfos[i];
         }
-        else if (const auto& imageDescriptor = std::get_if<ImageDescriptorDesc>(&writeDesc.resource))
+        // texture
+        else if (const auto* imageDescriptor = std::get_if<ImageDescriptorDesc>(&writeDesc.resource))
         {
             const auto& resource = m_RHIInstance->GetTexture(imageDescriptor->texture);
             descriptorImageInfos[i] = VkDescriptorImageInfo{
-                .sampler = CreateSampler(imageDescriptor->samplerDesc),
+                .sampler = VK_NULL_HANDLE,
                 .imageView = resource.GetImageView(),
                 // if UAV then set to general but keep as shader read only for all other types
                 .imageLayout = (binding->descriptorType == DescriptorResourceType::UnorderedAccess)
@@ -258,6 +260,18 @@ DescriptorSetHandle VulkanDescriptorRegistry::CreateDescriptorSet(VkDescriptorSe
                     : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
             };
             
+            writeSet.pImageInfo = &descriptorImageInfos[i];
+        }
+        // sampler
+        else if (const auto* samplerDescriptor = std::get_if<SamplerDescriptorDesc>(&writeDesc.resource))
+        {
+            if (binding->descriptorType != DescriptorResourceType::Sampler)
+                throw std::runtime_error("Vulkan: sampler resource does not match descriptor binding type");
+            descriptorImageInfos[i] = VkDescriptorImageInfo{
+                .sampler = CreateSampler(samplerDescriptor->samplerDesc),
+                .imageView = VK_NULL_HANDLE,
+                .imageLayout = VK_IMAGE_LAYOUT_UNDEFINED
+            };
             writeSet.pImageInfo = &descriptorImageInfos[i];
         }
         else {

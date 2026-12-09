@@ -57,7 +57,7 @@ namespace
     BufferHandle gIndexBuffer;
     BufferHandle gCameraConstantBuffer;
     rhi::GraphicsPipelineHandle gPipelineHandle;
-    DescriptorSetHandle gCameraDescriptorSet;
+    DescriptorSetHandle gCameraDescriptorSet, gTextureDescriptorSet;
     RHIBufferResource* pCameraConstantBuffer;
 
     std::unique_ptr<RenderGraphBuilder> pRenderGraphBuilder;
@@ -391,6 +391,28 @@ EditorLayer::EditorLayer(const std::string& name)
     };
     gCameraDescriptorSet = gFrameCommandLists.front()->CreateDescriptorSet(cameraSetDesc);
 
+    const rhi::DescriptorSetInstanceDesc textureSetDesc{
+        .pipeline = gPipelineHandle,
+        .setIndex = 1,
+        .writes = {
+            {
+                .binding = 0,
+                .arrayElement = 0,
+                .resource = rhi::ImageDescriptorDesc{
+                    .texture = checkerTexture,
+                }
+            },
+            {
+                .binding = 1,
+                .arrayElement = 0,
+                .resource = rhi::SamplerDescriptorDesc{
+                    .samplerDesc = rhi::SamplerDesc{} // default linear
+                }
+            }
+        }
+    };
+    gTextureDescriptorSet = gFrameCommandLists.front()->CreateDescriptorSet(textureSetDesc);
+
     // compute rhi pipeline test
     //ShaderOutputs csOut = gShaderCompilerModule.CompileSlangToBlob(pGfxContext->GetRHIBackend(), (shaderDir + "compute.slang").c_str(), "CSMain");
     //rhi::ComputePipelineDesc computeDesc{};
@@ -512,8 +534,8 @@ void EditorLayer::OnUpdate(double dt)
     cmdlist->SetScissor(scissorRect);
     cmdlist->SetPipeline(gPipelineHandle);
     cmdlist->SetDescriptorTable(rhi::PipelineBindPoint::Graphics, gCameraDescriptorSet, 0);
-    //cmdlist->SetDescriptorTable(rhi::PipelineBindPoint::Graphics, nullptr, 0)
-
+    cmdlist->SetDescriptorTable(rhi::PipelineBindPoint::Graphics, gTextureDescriptorSet, 1);
+    
     pRegistry->ForEach<TransformComponent, RenderableComponent>([&]
     (TransformComponent& t, const RenderableComponent& r) {
         // translate each instance

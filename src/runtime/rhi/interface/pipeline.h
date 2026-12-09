@@ -95,10 +95,15 @@ struct BufferDescriptorDesc
 struct ImageDescriptorDesc
 {
     TextureHandle texture;
-    SamplerDesc samplerDesc; // Specify the sampler params and lazily create the samplers within the DescriptorRegistry
 };
 
-using DescriptorResourceVariant = std::variant<BufferDescriptorDesc, ImageDescriptorDesc>;
+// Separate Sampler from ImageDescriptor to better match d3d12 workflow
+struct SamplerDescriptorDesc
+{
+    SamplerDesc samplerDesc;
+};
+
+using DescriptorResourceVariant = std::variant<BufferDescriptorDesc, ImageDescriptorDesc, SamplerDescriptorDesc>;
 
 struct DescriptorWriteDesc
 {
