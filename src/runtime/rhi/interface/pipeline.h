@@ -92,13 +92,13 @@ struct BufferDescriptorDesc
     U64 range = 0; // zero means the full buffer range
 };
 
-struct TextureDescriptorDesc
+struct ImageDescriptorDesc
 {
     TextureHandle texture;
     SamplerDesc samplerDesc; // Specify the sampler params and lazily create the samplers within the DescriptorRegistry
 };
 
-using DescriptorResourceVariant = std::variant<BufferDescriptorDesc, TextureHandle>;
+using DescriptorResourceVariant = std::variant<BufferDescriptorDesc, ImageDescriptorDesc>;
 
 struct DescriptorWriteDesc
 {

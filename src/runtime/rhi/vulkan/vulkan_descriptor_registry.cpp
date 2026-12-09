@@ -180,15 +180,107 @@ VkSampler VulkanDescriptorRegistry::CreateSampler(const SamplerDesc& desc)
     return sampler;
 }
 
-DescriptorSetHandle VulkanDescriptorRegistry::CreateDescriptorSet(
-    VkDescriptorSetLayout layout,
-    const DescriptorSetLayoutDesc& setDesc,
-    const std::vector<DescriptorWriteDesc>& descriptorWrites)
+DescriptorSetHandle VulkanDescriptorRegistry::CreateDescriptorSet(VkDescriptorSetLayout layout,
+                                                                  const DescriptorSetLayoutDesc& setDesc,
+                                                                  const std::vector<DescriptorWriteDesc>& descriptorWriteDescs)
 {
+    const auto& device = m_RHIInstance->GetDevice();
+    
+    // TODO registry needs to be thread-safe so have lockguard when adding/deleting
+    // but skip for now just to finally get a working test on VK
+    // Added but not tested so note to stress test later when job system impl
+    VkDescriptorSetAllocateInfo dsInfo{
+        .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
+        .descriptorPool = m_VkDescriptorPool,
+        .descriptorSetCount = 1,
+        .pSetLayouts = &layout
+    };
+    
+    VkDescriptorSet newSet = VK_NULL_HANDLE;
+    {
+        std::lock_guard lk(m_DescriptorPoolMutex);
+        CheckVk(vkAllocateDescriptorSets(device, &dsInfo, &newSet), "vkAllocateDescriptorSets");
+    }
+    
+    // Update our newly made descriptorSet with the provided resource handles
+    // We dont know how many buffers/images are provided in the writes,
+    // so just default construct same size since it's sparsely used
+    std::vector<VkDescriptorBufferInfo> descriptorBufferInfos(descriptorWriteDescs.size());
+    std::vector<VkDescriptorImageInfo>  descriptorImageInfos (descriptorWriteDescs.size());
+    std::vector<VkWriteDescriptorSet>   descriptorWrites;
+    descriptorWrites.reserve(descriptorWriteDescs.size());
+    
+    for (int i = 0; i < descriptorWriteDescs.size(); ++i)
+    {
+        const auto& writeDesc = descriptorWriteDescs[i];
+
+        // We need to find the binding that matches the one provided in our current writeDesc
+        // Otherwise, this would require the writeDesc order to match the descriptorSetLayout's bindings
+        // TODO api design notes to revisit:
+        // 1) either have descriptorSets owned by layouts that we can then update using the resource handles
+        // 2) or make a descriptorSet for each resource to bind more quickly and not have to update at runtime
+        const auto binding = std::find_if(setDesc.bindings.begin(), setDesc.bindings.end(),
+            [&writeDesc](const DescriptorSetBinding& candidate) {
+            return candidate.binding == writeDesc.binding;
+        });
+        if (binding == setDesc.bindings.end())
+            throw std::runtime_error("Vulkan: descriptor write references an unknown binding");
+
+        VkWriteDescriptorSet writeSet{
+            .sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
+            .dstSet = newSet,
+            .dstBinding = writeDesc.binding,
+            .dstArrayElement = writeDesc.arrayElement,
+            .descriptorCount = 1,
+            .descriptorType = ToVkDescriptorType(binding->descriptorType)
+        };
+        
+        // Map resource handle back to vulkan type
+        if (const auto* bufferDescriptor = std::get_if<BufferDescriptorDesc>(&writeDesc.resource))
+        {
+            auto* resource = static_cast<VulkanBufferResource*>(m_RHIInstance->GetResource(bufferDescriptor->buffer));
+            descriptorBufferInfos[i] = VkDescriptorBufferInfo{
+                .buffer = resource->GetNativeBuffer(),
+                .offset = bufferDescriptor->offset,
+                .range  = bufferDescriptor->range
+            };
+            writeSet.pBufferInfo = &descriptorBufferInfos[i];
+        }
+        else if (const auto& imageDescriptor = std::get_if<ImageDescriptorDesc>(&writeDesc.resource))
+        {
+            const auto& resource = m_RHIInstance->GetTexture(imageDescriptor->texture);
+            descriptorImageInfos[i] = VkDescriptorImageInfo{
+                .sampler = CreateSampler(imageDescriptor->samplerDesc),
+                .imageView = resource.GetImageView(),
+                // if UAV then set to general but keep as shader read only for all other types
+                .imageLayout = (binding->descriptorType == DescriptorResourceType::UnorderedAccess)
+                    ? VK_IMAGE_LAYOUT_GENERAL
+                    : VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+            };
+            
+            writeSet.pImageInfo = &descriptorImageInfos[i];
+        }
+        else {
+            throw std::runtime_error("Vulkan: no resource provided for CreateDescriptorSet (or type not supported");
+        }
+        descriptorWrites.push_back(writeSet);
+    }
+    
+    vkUpdateDescriptorSets(device, static_cast<U32>(descriptorWrites.size()), descriptorWrites.data(), 0, nullptr);
+    
+    std::lock_guard lk(m_DescriptorPoolMutex);
+    const DescriptorSetHandle handle { m_DescriptorSets.size() }; // Handle is just index into vec
+    // Reminder to not switch ordering
+    // emplacing newset will increment size causing handle indexing to no longer match
+    // or choose to init handle value to size-1
+    m_DescriptorSets.emplace_back(newSet);
+    return handle;
 }
 
 VkDescriptorSet VulkanDescriptorRegistry::GetNativeDescriptorSet(DescriptorSetHandle handle) const
 {
+    // Handle value is just an index to the vector list for now
+    return m_DescriptorSets.at(handle.Value());
 }
 
 } //namespace gr::rhi
