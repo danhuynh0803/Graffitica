@@ -510,10 +510,12 @@ void EditorLayer::OnUpdate(double dt)
     
     // TODO begin renderpass should handle the clearing
     // but still keep flexibility of separate clear commands
+    
     cmdlist->BeginRenderPass(
     {
         .numColorAttachments = 1,
         .colorAttachments = {backBufferHndl},
+        .clearColors = { {.4, .5, .7, 1.0 } },
         .depthAttachment = gDepthBufferHndl,
         .width = pSwapchain->GetWidth(),
         .height = pSwapchain->GetHeight()

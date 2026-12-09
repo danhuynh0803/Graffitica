@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <memory>
 #include <vector>
 #include <compare>
@@ -149,6 +150,7 @@ struct RenderPassDesc
 {
     U32 numColorAttachments;
     TextureHandle colorAttachments[8];
+    std::vector<std::array<float, 4>> clearColors;
     TextureHandle depthAttachment;
     // RenderArea
     U32 width, height;

@@ -82,7 +82,16 @@ void VulkanCommandList::BeginRenderPass(const RenderPassDesc& desc)
             .imageLayout = VK_IMAGE_LAYOUT_ATTACHMENT_OPTIMAL,
             .loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR,
             .storeOp = VK_ATTACHMENT_STORE_OP_STORE,
-            .clearValue{.color{ 0.0f, 0.0f, 0.2f, 1.0f }}
+            .clearValue = {
+                .color = {
+                    .float32 = {
+                        desc.clearColors[i][0],
+                        desc.clearColors[i][1],
+                        desc.clearColors[i][2],
+                        desc.clearColors[i][3]
+                    }
+                }
+            }
         };
         colorAttachmentInfos.emplace_back(colorAttachmentInfo);
     }
