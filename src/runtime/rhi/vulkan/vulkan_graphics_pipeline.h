@@ -26,11 +26,14 @@ public:
 
     [[nodiscard]] VkPipeline GetNativePipeline() const { return m_Pipeline; }
     [[nodiscard]] VkPipelineLayout GetPipelineLayout() const { return m_PipelineLayout; }
+    [[nodiscard]] VkDescriptorSetLayout GetDescriptorSetLayout(U32 set) const { return m_DescriptorSetLayouts.at(set); }
+    [[nodiscard]] const PipelineLayout& GetRhiPipelineLayout() const { return m_RhiPipelineLayout; }
 
 private:
     Vulkan_RHI* m_RHI = nullptr;
     VkPipeline m_Pipeline = VK_NULL_HANDLE;
     VkPipelineLayout m_PipelineLayout = VK_NULL_HANDLE;
+    PipelineLayout m_RhiPipelineLayout;
     std::vector<VkDescriptorSetLayout> m_DescriptorSetLayouts;
     std::vector<VkFormat> m_ColorAttachmentFormats;
     VkFormat m_DepthAttachmentFormat = VK_FORMAT_UNDEFINED;

@@ -1,8 +1,10 @@
 #include "vulkan_command_list.h"
 
+#include <algorithm>
 #include <stdexcept>
 
 #include "vulkan_rhi.h"
+#include "vulkan_graphics_pipeline.h"
 #include "util/vulkan_util.h"
 
 namespace gr::rhi
@@ -249,24 +251,42 @@ void VulkanCommandList::SetRootConstants(PipelineBindPoint point,
 }
 
 void VulkanCommandList::SetDescriptorTable(PipelineBindPoint point,
-                                           BufferHandle bufferHandle,
-                                           U32 bindIndex)
+                                           [[maybe_unused]] BufferHandle bufferHandle,
+                                           [[maybe_unused]] U32 bindIndex)
+{
+    throw std::runtime_error("Vulkan: pass a DescriptorSetHandle to SetDescriptorTable");
+}
+
+void VulkanCommandList::SetDescriptorTable(
+    PipelineBindPoint point,
+    DescriptorSetHandle descriptorSetHandle,
+    U32 setIndex)
 {
     const BoundPipelineState boundPipeline = GetBoundPipelineLayout(point);
-    
-    // Get mapped descriptor set from resource handle
-    
-    VkBindDescriptorSetsInfo descriptorSetsInfo{
-        .sType = VK_STRUCTURE_TYPE_BIND_DESCRIPTOR_SETS_INFO,
-        .stageFlags = boundPipeline.stageFlags,
-        .layout = boundPipeline.layout,
-        .firstSet = 0,
-        .descriptorSetCount = 1,
-        .pDescriptorSets = nullptr,
-        .dynamicOffsetCount = 0,
-        .pDynamicOffsets = nullptr
-    };
-    vkCmdBindDescriptorSets2(m_CommandBuffer, &descriptorSetsInfo);
+    const VkDescriptorSet descriptorSet = m_RHI->GetNativeDescriptorSet(descriptorSetHandle);
+    vkCmdBindDescriptorSets(
+        m_CommandBuffer,
+        ToVkPipelineBindPoint(point),
+        boundPipeline.layout,
+        setIndex,
+        1,
+        &descriptorSet,
+        0,
+        nullptr);
+}
+
+DescriptorSetHandle VulkanCommandList::CreateDescriptorSet(const DescriptorSetInstanceDesc& desc)
+{
+    const auto& pipeline = m_RHI->GetPipeline(desc.pipeline);
+    const auto& rhiLayout = pipeline.GetRhiPipelineLayout();
+    // Check that pipeline's descriptor set layout has the desired set index
+    const auto setDesc = std::find_if(rhiLayout.descriptorSets.begin(), rhiLayout.descriptorSets.end(),
+        [&desc](const DescriptorSetLayoutDesc& layout) { return layout.set == desc.setIndex; });
+    if (setDesc == rhiLayout.descriptorSets.end())
+        throw std::runtime_error("Vulkan: descriptor set index is absent from the pipeline layout");
+
+    return m_RHI->CreateDescriptorSet(
+        pipeline.GetDescriptorSetLayout(desc.setIndex), *setDesc, desc.writes);
 }
 
 void VulkanCommandList::ClearColor(TextureHandle resource, const vec4f& color)

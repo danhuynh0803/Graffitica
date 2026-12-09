@@ -1,7 +1,11 @@
 #include "vulkan_descriptor_registry.h"
 
 #include <algorithm>
+#include <stdexcept>
 
+#include "vulkan_buffer.h"
+#include "vulkan_graphics_pipeline.h"
+#include "vulkan_texture.h"
 #include "vulkan_rhi.h"
 #include "util/vulkan_util.h"
 
@@ -37,6 +41,10 @@ VulkanDescriptorRegistry::VulkanDescriptorRegistry(Vulkan_RHI* rhi)
         },
         {
             .type = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,
+            .descriptorCount = m_MaxDescriptorSets
+        },
+        {
+            .type = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
             .descriptorCount = m_MaxDescriptorSets
         },
         {
@@ -170,6 +178,17 @@ VkSampler VulkanDescriptorRegistry::CreateSampler(const SamplerDesc& desc)
         throw;
     }
     return sampler;
+}
+
+DescriptorSetHandle VulkanDescriptorRegistry::CreateDescriptorSet(
+    VkDescriptorSetLayout layout,
+    const DescriptorSetLayoutDesc& setDesc,
+    const std::vector<DescriptorWriteDesc>& descriptorWrites)
+{
+}
+
+VkDescriptorSet VulkanDescriptorRegistry::GetNativeDescriptorSet(DescriptorSetHandle handle) const
+{
 }
 
 } //namespace gr::rhi

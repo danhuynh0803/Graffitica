@@ -5,6 +5,7 @@
 #include "rhi/resource.h"
 #include "rhi/interface/pipeline.h"
 #include <memory>
+#include <stdexcept>
 
 namespace gr::rhi
 {
@@ -51,6 +52,21 @@ public:
         PipelineBindPoint point,
         BufferHandle bufferHandle,
         U32 bindIndex) = 0;
+    virtual void SetDescriptorTable(
+        PipelineBindPoint point,
+        DescriptorSetHandle descriptorSetHandle,
+        U32 setIndex)
+    {
+        (void)point;
+        (void)descriptorSetHandle;
+        (void)setIndex;
+        throw std::runtime_error("Descriptor set binding is not supported by this RHI backend");
+    }
+    virtual DescriptorSetHandle CreateDescriptorSet(const DescriptorSetInstanceDesc& desc)
+    {
+        (void)desc;
+        throw std::runtime_error("Descriptor set creation is not supported by this RHI backend");
+    }
 
     virtual void ClearColor(TextureHandle resource, const vec4f& color) = 0;
     virtual void ClearDepth(TextureHandle resource, float clearDepth) = 0;

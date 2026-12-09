@@ -57,6 +57,7 @@ namespace
     BufferHandle gIndexBuffer;
     BufferHandle gCameraConstantBuffer;
     rhi::GraphicsPipelineHandle gPipelineHandle;
+    DescriptorSetHandle gCameraDescriptorSet;
     RHIBufferResource* pCameraConstantBuffer;
 
     std::unique_ptr<RenderGraphBuilder> pRenderGraphBuilder;
@@ -373,6 +374,23 @@ EditorLayer::EditorLayer(const std::string& name)
     
     gPipelineHandle = pRHI->CreateGraphicsPipeline(pipelineDesc);
 
+    const rhi::DescriptorSetInstanceDesc cameraSetDesc{
+        .pipeline = gPipelineHandle,
+        .setIndex = 0,
+        .writes = {
+            {
+                .binding = 0,
+                .arrayElement = 0,
+                .resource = rhi::BufferDescriptorDesc{
+                    .buffer = gCameraConstantBuffer,
+                    .offset = 0,
+                    .range = sizeof(CameraData)
+                }
+            }
+        }
+    };
+    gCameraDescriptorSet = gFrameCommandLists.front()->CreateDescriptorSet(cameraSetDesc);
+
     // compute rhi pipeline test
     //ShaderOutputs csOut = gShaderCompilerModule.CompileSlangToBlob(pGfxContext->GetRHIBackend(), (shaderDir + "compute.slang").c_str(), "CSMain");
     //rhi::ComputePipelineDesc computeDesc{};
@@ -493,7 +511,8 @@ void EditorLayer::OnUpdate(double dt)
     cmdlist->SetViewport(viewportDesc);
     cmdlist->SetScissor(scissorRect);
     cmdlist->SetPipeline(gPipelineHandle);
-    cmdlist->SetDescriptorTable(rhi::PipelineBindPoint::Graphics, gCameraConstantBuffer, 0);
+    cmdlist->SetDescriptorTable(rhi::PipelineBindPoint::Graphics, gCameraDescriptorSet, 0);
+    //cmdlist->SetDescriptorTable(rhi::PipelineBindPoint::Graphics, nullptr, 0)
 
     pRegistry->ForEach<TransformComponent, RenderableComponent>([&]
     (TransformComponent& t, const RenderableComponent& r) {

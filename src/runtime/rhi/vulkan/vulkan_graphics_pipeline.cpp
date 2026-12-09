@@ -147,6 +147,7 @@ VulkanGraphicsPipeline::VulkanGraphicsPipeline(Vulkan_RHI* rhi, const GraphicsPi
 : RHIGraphicsPipeline{},
 m_RHI(rhi)
 {
+    m_RhiPipelineLayout = desc.pipelineLayout;
     const auto& vs = desc.VS;
     // For now just use VS and PS
     VkShaderModuleCreateInfo vsCI{

@@ -45,10 +45,16 @@ public:
         size_t numBytes,
         U32 bindIndex,
         U32 offset) override;
+    // TODO later remove, but keep since D3D12RHI is using it atm
     void SetDescriptorTable(
         PipelineBindPoint point,
         BufferHandle bufferHandle,
         U32 bindIndex) override;
+    void SetDescriptorTable(
+        PipelineBindPoint point,
+        DescriptorSetHandle descriptorSetHandle,
+        U32 setIndex) override;
+    [[nodiscard]] DescriptorSetHandle CreateDescriptorSet(const DescriptorSetInstanceDesc& desc) override;
 
     void ClearColor(TextureHandle resource, const vec4f& color) override;
     void ClearDepth(TextureHandle resource, float clearDepth) override;

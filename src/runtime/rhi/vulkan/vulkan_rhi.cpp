@@ -80,21 +80,24 @@ Vulkan_RHI::Vulkan_RHI(SDL_Window* window)
 
 #ifndef NDEBUG
         constexpr const char* validationLayer = "VK_LAYER_KHRONOS_validation";
-        if (!HasVulkanInstanceLayer(validationLayer))
-            throw std::runtime_error(std::string("Vulkan: required debug layer is unavailable: ") + validationLayer);
+        if constexpr (kEnableVulkanValidationLayers)
+        {
+            if (!HasVulkanInstanceLayer(validationLayer))
+                throw std::runtime_error(std::string("Vulkan: required debug layer is unavailable: ") + validationLayer);
 
-        enabledInstanceLayers.push_back(validationLayer);
-        std::clog << "Vulkan: enabled " << validationLayer << '\n';
+            enabledInstanceLayers.push_back(validationLayer);
+            std::clog << "Vulkan: enabled " << validationLayer << '\n';
 
-        if (!HasVulkanInstanceExtension(VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME, validationLayer))
-            throw std::runtime_error("Vulkan: VK_EXT_validation_features is unavailable from the Khronos validation layer");
+            if (!HasVulkanInstanceExtension(VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME, validationLayer))
+                throw std::runtime_error("Vulkan: VK_EXT_validation_features is unavailable from the Khronos validation layer");
 
-        enabledInstanceExtensions.push_back(VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME);
+            enabledInstanceExtensions.push_back(VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME);
 
-        if (HasVulkanInstanceExtension(VK_EXT_DEBUG_UTILS_EXTENSION_NAME))
-            enabledInstanceExtensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
-        else
-            std::clog << "Vulkan: VK_EXT_debug_utils is unavailable; debug messenger is disabled\n";
+            if (HasVulkanInstanceExtension(VK_EXT_DEBUG_UTILS_EXTENSION_NAME))
+                enabledInstanceExtensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
+            else
+                std::clog << "Vulkan: VK_EXT_debug_utils is unavailable; debug messenger is disabled\n";
+        }
 #endif
 
         VkApplicationInfo applicationInfo{VK_STRUCTURE_TYPE_APPLICATION_INFO};
@@ -112,32 +115,39 @@ Vulkan_RHI::Vulkan_RHI(SDL_Window* window)
         instanceInfo.ppEnabledLayerNames = enabledInstanceLayers.data();
 
 #ifndef NDEBUG
-        VkDebugUtilsMessengerCreateInfoEXT debugMessengerInfo = CreateVulkanDebugMessengerInfo();
-        constexpr VkValidationFeatureEnableEXT enabledValidationFeatures[] = {
-            VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT
-        };
-        VkValidationFeaturesEXT validationFeatures{
-            VK_STRUCTURE_TYPE_VALIDATION_FEATURES_EXT
-        };
-        validationFeatures.enabledValidationFeatureCount = 1;
-        validationFeatures.pEnabledValidationFeatures = enabledValidationFeatures;
-        if (std::find(enabledInstanceExtensions.begin(), enabledInstanceExtensions.end(),
-            VK_EXT_DEBUG_UTILS_EXTENSION_NAME) != enabledInstanceExtensions.end())
-            validationFeatures.pNext = &debugMessengerInfo;
-        instanceInfo.pNext = &validationFeatures;
+        if constexpr (kEnableVulkanValidationLayers)
+        {
+            VkDebugUtilsMessengerCreateInfoEXT debugMessengerInfo = CreateVulkanDebugMessengerInfo();
+            constexpr VkValidationFeatureEnableEXT enabledValidationFeatures[] = {
+                VK_VALIDATION_FEATURE_ENABLE_SYNCHRONIZATION_VALIDATION_EXT
+            };
+            VkValidationFeaturesEXT validationFeatures{
+                VK_STRUCTURE_TYPE_VALIDATION_FEATURES_EXT
+            };
+            validationFeatures.enabledValidationFeatureCount = 1;
+            validationFeatures.pEnabledValidationFeatures = enabledValidationFeatures;
+            if (std::find(enabledInstanceExtensions.begin(), enabledInstanceExtensions.end(),
+                VK_EXT_DEBUG_UTILS_EXTENSION_NAME) != enabledInstanceExtensions.end())
+                validationFeatures.pNext = &debugMessengerInfo;
+            instanceInfo.pNext = &validationFeatures;
+        }
 #endif
 
         CheckVk(vkCreateInstance(&instanceInfo, nullptr, &m_Instance), "vkCreateInstance");
 
 #ifndef NDEBUG
-        if (std::find(enabledInstanceExtensions.begin(), enabledInstanceExtensions.end(),
-            VK_EXT_DEBUG_UTILS_EXTENSION_NAME) != enabledInstanceExtensions.end())
+        if constexpr (kEnableVulkanValidationLayers)
         {
-            const auto createDebugMessenger = reinterpret_cast<PFN_vkCreateDebugUtilsMessengerEXT>(
-                vkGetInstanceProcAddr(m_Instance, "vkCreateDebugUtilsMessengerEXT"));
-            if (createDebugMessenger)
-                CheckVk(createDebugMessenger(m_Instance, &debugMessengerInfo, nullptr, &m_DebugMessenger),
-                    "vkCreateDebugUtilsMessengerEXT");
+            if (std::find(enabledInstanceExtensions.begin(), enabledInstanceExtensions.end(),
+                VK_EXT_DEBUG_UTILS_EXTENSION_NAME) != enabledInstanceExtensions.end())
+            {
+                VkDebugUtilsMessengerCreateInfoEXT debugMessengerInfo = CreateVulkanDebugMessengerInfo();
+                const auto createDebugMessenger = reinterpret_cast<PFN_vkCreateDebugUtilsMessengerEXT>(
+                    vkGetInstanceProcAddr(m_Instance, "vkCreateDebugUtilsMessengerEXT"));
+                if (createDebugMessenger)
+                    CheckVk(createDebugMessenger(m_Instance, &debugMessengerInfo, nullptr, &m_DebugMessenger),
+                        "vkCreateDebugUtilsMessengerEXT");
+            }
         }
 #endif
 
@@ -458,6 +468,23 @@ VkSampler Vulkan_RHI::CreateSampler(const SamplerDesc& desc)
         throw std::runtime_error("Vulkan: sampler creation requested before device initialization");
 
     return m_DescriptorRegistry->CreateSampler(desc);
+}
+
+DescriptorSetHandle Vulkan_RHI::CreateDescriptorSet(
+    VkDescriptorSetLayout layout,
+    const DescriptorSetLayoutDesc& setDesc,
+    const std::vector<DescriptorWriteDesc>& writes)
+{
+    if (!m_DescriptorRegistry)
+        throw std::runtime_error("Vulkan: descriptor set creation requested before device initialization");
+    return m_DescriptorRegistry->CreateDescriptorSet(layout, setDesc, writes);
+}
+
+VkDescriptorSet Vulkan_RHI::GetNativeDescriptorSet(DescriptorSetHandle handle) const
+{
+    if (!m_DescriptorRegistry)
+        throw std::runtime_error("Vulkan: descriptor set lookup requested before device initialization");
+    return m_DescriptorRegistry->GetNativeDescriptorSet(handle);
 }
 
 TextureHandle Vulkan_RHI::ImportTexture(VulkanTextureResource&& resource)

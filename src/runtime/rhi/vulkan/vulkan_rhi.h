@@ -57,6 +57,10 @@ public:
     [[nodiscard]] BufferHandle CreateBuffer(const BufferDesc& desc) override;
     [[nodiscard]] TextureHandle CreateTexture(const TextureDesc& desc) override;
     [[nodiscard]] VkSampler CreateSampler(const SamplerDesc& desc);
+    [[nodiscard]] DescriptorSetHandle CreateDescriptorSet(VkDescriptorSetLayout layout,
+                                                          const DescriptorSetLayoutDesc& setDesc,
+                                                          const std::vector<DescriptorWriteDesc>& writes);
+    [[nodiscard]] VkDescriptorSet GetNativeDescriptorSet(DescriptorSetHandle handle) const;
     [[nodiscard]] TextureHandle ImportTexture(VulkanTextureResource&& resource);
     void ReleaseTexture(TextureHandle handle);
     [[nodiscard]] GraphicsPipelineHandle CreateGraphicsPipeline(const GraphicsPipelineDesc& desc) override;
