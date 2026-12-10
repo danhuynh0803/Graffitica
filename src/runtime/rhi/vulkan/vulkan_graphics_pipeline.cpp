@@ -336,7 +336,9 @@ m_RHI(rhi)
     
     std::vector<VkPipelineColorBlendAttachmentState> blendStates{};
     for (int i = 0; i < attachmentState.colorAttachmentCount; ++i) {
-        blendStates.push_back({});
+        blendStates.push_back({
+            .colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT
+        });
     }
     VkPipelineColorBlendStateCreateInfo colorBlendCI{
         .sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO,

@@ -199,6 +199,14 @@ EditorLayer::EditorLayer(const std::string& name)
     pBoxModel = std::make_unique<Mesh>(MODEL_PATH + "BoxTextured/glTF/BoxTextured.gltf");
     pModel1 = std::make_unique<Mesh>(MODEL_PATH + "DamagedHelmet/glTF/DamagedHelmet.gltf");
 
+    // Debug quad
+    Debug::positionVB = pRHI->CreateBuffer(Debug::positionDesc);
+    Debug::colorVB = pRHI->CreateBuffer(Debug::colorDesc);
+    Debug::normalVB = pRHI->CreateBuffer(Debug::normalDesc);
+    Debug::texcoordVB = pRHI->CreateBuffer(Debug::texcoordDesc);
+    Debug::indexBuffer = pRHI->CreateBuffer(Debug::indexDesc);
+
+
     BufferDesc cbufferDesc{
         .sizeInBytes = sizeof(CameraData),
         .strideInBytes = 0,
@@ -557,7 +565,13 @@ void EditorLayer::OnUpdate(double dt)
         cmdlist->SetIndexBuffer(pMesh->GetBuffer(MeshAttribute::INDICES));
         cmdlist->DrawIndexedInstanced(pMesh->GetMeshAttributes().indices.size(), 1, 0, 0, 0);
     });
-
+    
+    // Draw debug quad
+    BufferHandle vertexBuffers[] = { Debug::positionVB, Debug::normalVB, Debug::texcoordVB };
+    cmdlist->SetVertexBuffers(sizeof(vertexBuffers)/sizeof(vertexBuffers[0]), vertexBuffers);
+    cmdlist->SetIndexBuffer(Debug::indexBuffer);
+    cmdlist->DrawIndexedInstanced(Debug::indices.size(), 1, 0, 0, 0);
+    
     cmdlist->EndRenderPass();
 
     cmdlist->TransitionResource(backBufferHndl, ResourceState::RenderTarget, ResourceState::Present);
