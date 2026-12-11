@@ -181,6 +181,14 @@ if(APPLE)
         COMMENT "Running ${PROJECT_NAME} with the KosmicKrisp Vulkan ICD"
         VERBATIM
     )
+
+    if(CMAKE_GENERATOR STREQUAL "Xcode")
+        set_property(TARGET ${PROJECT_NAME} PROPERTY XCODE_GENERATE_SCHEME TRUE)
+        set_property(TARGET ${PROJECT_NAME} PROPERTY XCODE_SCHEME_ENVIRONMENT
+            "VK_DRIVER_FILES=${GRAFFITICA_KOSMICKRISP_ICD}")
+        set_property(TARGET ${PROJECT_NAME} PROPERTY XCODE_SCHEME_ARGUMENTS
+            "-rhi=vulkan")
+    endif()
 endif()
 
 #find_package(directx-headers CONFIG REQUIRED)
