@@ -486,9 +486,15 @@ void EditorLayer::OnUpdate(double dt)
 
     gCameraController.OnUpdate(static_cast<float>(dt));
 
-    gCameraData.view = gCamera.GetView();
-    gCameraData.projection = gCamera.GetPerspectiveProjection(45, (float)pSwapchain->GetWidth() / pSwapchain->GetHeight(), 0.01, 1000.0f);
-    gCameraData.viewProjection =  gCameraData.projection * gCameraData.view;
+    mat44 viewMatrix = gCamera.GetView();
+    mat44 projectionMatrix = gCamera.GetPerspectiveProjection(
+        45, (float)pSwapchain->GetWidth() / pSwapchain->GetHeight(), 0.01, 1000.0f);
+    // Flip Y-Axis for vulkan
+    if (pGfxContext->GetRHIBackend() == RHI_BACKEND::VULKAN)
+        projectionMatrix[1][1] = -projectionMatrix[1][1];
+    gCameraData.view = transpose(viewMatrix);
+    gCameraData.projection = transpose(projectionMatrix);
+    gCameraData.viewProjection = transpose(projectionMatrix * viewMatrix);
     pCameraConstantBuffer->SetData(&gCameraData, sizeof(CameraData));
 
     const U32 frameSlot = pSwapchain->GetCurrentFrameSlotIndex();
@@ -554,7 +560,8 @@ void EditorLayer::OnUpdate(double dt)
         mat44 modelMatrix = Mat44Identity();
         scale(modelMatrix, t.scale);
         translate(modelMatrix, newPos);
-        cmdlist->SetRootConstants(rhi::PipelineBindPoint::Graphics, &modelMatrix, sizeof(modelMatrix), 2, 0);
+        mat44 shaderModelMatrix = transpose(modelMatrix);
+        cmdlist->SetRootConstants(rhi::PipelineBindPoint::Graphics, &shaderModelMatrix, sizeof(shaderModelMatrix), 2, 0);
 
         auto pMesh = r.pMesh;
         auto position = pMesh->GetBuffer(MeshAttribute::POSITION);
@@ -567,6 +574,9 @@ void EditorLayer::OnUpdate(double dt)
     });
     
     // Draw debug quad
+    mat44 debugModelMatrix = transpose(Mat44Identity());
+    cmdlist->SetRootConstants(rhi::PipelineBindPoint::Graphics,
+        &debugModelMatrix, sizeof(debugModelMatrix), 2, 0);
     BufferHandle vertexBuffers[] = { Debug::positionVB, Debug::normalVB, Debug::texcoordVB };
     cmdlist->SetVertexBuffers(sizeof(vertexBuffers)/sizeof(vertexBuffers[0]), vertexBuffers);
     cmdlist->SetIndexBuffer(Debug::indexBuffer);

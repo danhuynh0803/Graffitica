@@ -64,8 +64,9 @@ public:
         m[0][0] = 1.0f / (std::tan(rad * 0.5f)*aspect);
         m[1][1] = 1.0f / std::tan(rad * 0.5f);
 
-        m[2][2] = -(far + near) / (far - near);
-        m[2][3] = -(2.0 * far * near) / (far - near);
+        // Right-handed projection with Vulkan/D3D clip-space depth in [0, 1].
+        m[2][2] = -far / (far - near);
+        m[2][3] = -(far * near) / (far - near);
         m[3][2] = -1;
 
         return persp;

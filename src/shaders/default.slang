@@ -31,15 +31,20 @@ PSInput VSMain(float4 position : POSITION, float3 normal : NORMAL, float2 uv : T
 
     o.position = mul(model, float4(position.xyz, 1.0));
     o.position = mul(viewProj, o.position);
+    //o.position = mul(float4(position.xyz, 1.0), model);
+    //o.position = mul(o.position, viewProj);
     o.normal = normal;
     o.uv = uv;
 
+    //o.position = float4(position.xyz, 1.0);
     return o;
 }
 
 [shader("fragment")]
 float4 PSMain(PSInput input) : SV_TARGET
 {
+    //return float4(0.2, 0.8, 0.2, 1.0);
+    
     float4 tex = gTexture.Sample(gSamplerLinear, input.uv);
     return tex;
 }
