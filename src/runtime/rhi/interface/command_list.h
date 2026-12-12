@@ -42,6 +42,7 @@ public:
     virtual void SetIndexBuffer(BufferHandle indexBuffer) = 0;
     virtual void SetPipeline(GraphicsPipelineHandle handle) = 0;
     virtual void SetPipeline(ComputePipelineHandle handle) = 0;
+    // Size and offset are in bytes.
     virtual void SetRootConstants(
         PipelineBindPoint point,
         void* data,
@@ -60,12 +61,12 @@ public:
         (void)point;
         (void)descriptorSetHandle;
         (void)setIndex;
-        throw std::runtime_error("Descriptor set binding is not supported by this RHI backend");
+        //throw std::runtime_error("Descriptor set binding is not supported by this RHI backend");
     }
     virtual DescriptorSetHandle CreateDescriptorSet(const DescriptorSetInstanceDesc& desc)
     {
         (void)desc;
-        throw std::runtime_error("Descriptor set creation is not supported by this RHI backend");
+        //throw std::runtime_error("Descriptor set creation is not supported by this RHI backend");
     }
 
     virtual void ClearColor(TextureHandle resource, const vec4f& color) = 0;

@@ -52,6 +52,7 @@ ShaderCompilerModule::ShaderCompilerModule()
 
     sessionDesc.targets = targetDescs;
     sessionDesc.targetCount = RHI_BACKEND::COUNT;
+    sessionDesc.defaultMatrixLayoutMode = SLANG_MATRIX_LAYOUT_COLUMN_MAJOR;
 
     mGlobalSession->createSession(sessionDesc, mSession.writeRef());
 }

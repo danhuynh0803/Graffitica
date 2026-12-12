@@ -77,6 +77,23 @@ Vulkan_RHI::Vulkan_RHI(SDL_Window* window)
 
         std::vector<const char*> enabledInstanceExtensions(extensions, extensions + extensionCount);
         std::vector<const char*> enabledInstanceLayers;
+        VkInstanceCreateFlags instanceFlags = 0;
+
+        // Needed if we want to use moltenVK
+#ifdef VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME
+        if (HasVulkanInstanceExtension(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME))
+        {
+            const bool alreadyEnabled = std::find_if(
+                enabledInstanceExtensions.begin(), enabledInstanceExtensions.end(),
+                [](const char* extension)
+                {
+                    return std::string(extension) == VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME;
+                }) != enabledInstanceExtensions.end();
+            if (!alreadyEnabled)
+                enabledInstanceExtensions.push_back(VK_KHR_PORTABILITY_ENUMERATION_EXTENSION_NAME);
+            instanceFlags |= VK_INSTANCE_CREATE_ENUMERATE_PORTABILITY_BIT_KHR;
+        }
+#endif
 
 #ifndef NDEBUG
         constexpr const char* validationLayer = "VK_LAYER_KHRONOS_validation";
@@ -108,6 +125,7 @@ Vulkan_RHI::Vulkan_RHI(SDL_Window* window)
         applicationInfo.apiVersion = VK_API_VERSION_1_3;
 
         VkInstanceCreateInfo instanceInfo{VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO};
+        instanceInfo.flags = instanceFlags;
         instanceInfo.pApplicationInfo = &applicationInfo;
         instanceInfo.enabledExtensionCount = static_cast<U32>(enabledInstanceExtensions.size());
         instanceInfo.ppEnabledExtensionNames = enabledInstanceExtensions.data();

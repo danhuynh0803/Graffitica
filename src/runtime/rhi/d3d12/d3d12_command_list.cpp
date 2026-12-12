@@ -3,6 +3,7 @@
 #include "util/math/vector.h"
 #include <array>
 #include <cstddef>
+#include <stdexcept>
 
 namespace gr::rhi
 {
@@ -141,11 +142,16 @@ void D3D12CommandList::SetIndexBuffer(BufferHandle indexBufferHandle)
 
 void D3D12CommandList::SetRootConstants(PipelineBindPoint eBindPoint, void* pSrcData, size_t numBytes, U32 bindIndex, U32 offset)
 {
+    if ((numBytes % sizeof(U32)) != 0 || (offset % sizeof(U32)) != 0)
+        throw std::runtime_error("D3D12 RHI: root constant size and offset must be 4-byte aligned");
+
     auto pCmdList = GetRawCommandList();
+    const UINT num32BitValues = static_cast<UINT>(numBytes / sizeof(U32));
+    const UINT offset32BitValues = offset / sizeof(U32);
     if (eBindPoint == PipelineBindPoint::Graphics)
-        pCmdList->SetGraphicsRoot32BitConstants(bindIndex, numBytes, pSrcData, offset);
+        pCmdList->SetGraphicsRoot32BitConstants(bindIndex, num32BitValues, pSrcData, offset32BitValues);
     else
-        pCmdList->SetComputeRoot32BitConstants(bindIndex, numBytes, pSrcData, offset);
+        pCmdList->SetComputeRoot32BitConstants(bindIndex, num32BitValues, pSrcData, offset32BitValues);
 }
 
 void D3D12CommandList::SetDescriptorTable(PipelineBindPoint eBindPoint, BufferHandle handle, U32 bindIndex)

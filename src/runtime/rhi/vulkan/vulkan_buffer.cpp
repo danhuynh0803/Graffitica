@@ -64,7 +64,7 @@ VulkanBufferResource::VulkanBufferResource(Vulkan_RHI* rhi, const BufferDesc& de
     VmaAllocationCreateInfo allocationInfo{};
     allocationInfo.usage = VMA_MEMORY_USAGE_AUTO;
     allocationInfo.flags = VMA_ALLOCATION_CREATE_HOST_ACCESS_SEQUENTIAL_WRITE_BIT |
-        VMA_ALLOCATION_CREATE_MAPPED_BIT | VMA_ALLOCATION_CREATE_HOST_ACCESS_ALLOW_TRANSFER_INSTEAD_BIT;
+        VMA_ALLOCATION_CREATE_MAPPED_BIT;
 
     VmaAllocationInfo vmaInfo{};
     CheckVk(vmaCreateBuffer(m_RHI->GetAllocator(), &bufferInfo, &allocationInfo,

@@ -554,8 +554,8 @@ void EditorLayer::OnUpdate(double dt)
         mat44 modelMatrix = Mat44Identity();
         scale(modelMatrix, t.scale);
         translate(modelMatrix, newPos);
-        cmdlist->SetRootConstants(rhi::PipelineBindPoint::Graphics, &modelMatrix, sizeof(modelMatrix)/4, 2, 0);
-        
+        cmdlist->SetRootConstants(rhi::PipelineBindPoint::Graphics, &modelMatrix, sizeof(modelMatrix), 2, 0);
+
         auto pMesh = r.pMesh;
         auto position = pMesh->GetBuffer(MeshAttribute::POSITION);
         auto normal = pMesh->GetBuffer(MeshAttribute::NORMAL);
@@ -575,11 +575,11 @@ void EditorLayer::OnUpdate(double dt)
     cmdlist->EndRenderPass();
 
     cmdlist->TransitionResource(backBufferHndl, ResourceState::RenderTarget, ResourceState::Present);
-    
+
     cmdlist->EndRecording();
-    
+
     pRHI->ExecuteCommandList(cmdlist);
-    
+
     //rhi::DispatchRays(*cmdlist, pSwapchain->GetWidth(), pSwapchain->GetHeight(), 1);
     //cmdlist->DrawIndexedInstanced(model.m_MeshData->GetIndices().size(), 1, 0, 0, 0);
 
