@@ -147,9 +147,15 @@ endif()
 target_link_libraries(${PROJECT_NAME} PRIVATE Vulkan::Vulkan)
 target_compile_definitions(${PROJECT_NAME} PRIVATE GRAFFITICA_HAS_VULKAN=1)
 
-if(APPLE)
+if(CMAKE_SYSTEM_NAME STREQUAL "Darwin")
+    set(GRAFFITICA_VULKAN_DRIVER "KosmicKrisp" CACHE STRING
+        "Vulkan implementation to run on macOS (KosmicKrisp or MoltenVK)")
+    set_property(CACHE GRAFFITICA_VULKAN_DRIVER PROPERTY STRINGS KosmicKrisp MoltenVK)
+
     set(GRAFFITICA_KOSMICKRISP_ICD "" CACHE FILEPATH
         "Path to the Vulkan SDK libkosmickrisp_icd.json manifest")
+    set(GRAFFITICA_MOLTENVK_ICD "" CACHE FILEPATH
+        "Path to the Vulkan SDK MoltenVK_icd.json manifest")
 
     if(NOT GRAFFITICA_KOSMICKRISP_ICD)
         find_file(GRAFFITICA_KOSMICKRISP_ICD_FOUND
@@ -167,25 +173,76 @@ if(APPLE)
         endif()
     endif()
 
-    if(NOT GRAFFITICA_KOSMICKRISP_ICD)
-        message(FATAL_ERROR
-            "Could not find libkosmickrisp_icd.json. Set VULKAN_SDK to the Vulkan SDK macOS directory or set GRAFFITICA_KOSMICKRISP_ICD directly.")
+    if(NOT GRAFFITICA_MOLTENVK_ICD)
+        find_file(GRAFFITICA_MOLTENVK_ICD_FOUND
+            NAMES MoltenVK_icd.json
+            HINTS
+                "${Vulkan_ROOT}/share/vulkan/icd.d"
+                "$ENV{VULKAN_SDK}/share/vulkan/icd.d"
+                "$ENV{VULKAN_SDK}/macOS/share/vulkan/icd.d"
+                "/usr/local/share/vulkan/icd.d"
+        )
+        if(GRAFFITICA_MOLTENVK_ICD_FOUND)
+            set(GRAFFITICA_MOLTENVK_ICD
+                "${GRAFFITICA_MOLTENVK_ICD_FOUND}" CACHE FILEPATH
+                "Path to the Vulkan SDK MoltenVK_icd.json manifest" FORCE)
+        endif()
     endif()
 
-    add_custom_target(run_kosmickrisp
+    if(GRAFFITICA_VULKAN_DRIVER STREQUAL "KosmicKrisp")
+        set(_GRAFFITICA_SELECTED_ICD "${GRAFFITICA_KOSMICKRISP_ICD}")
+        set(_GRAFFITICA_SELECTED_ICD_NAME "KosmicKrisp")
+    elseif(GRAFFITICA_VULKAN_DRIVER STREQUAL "MoltenVK")
+        set(_GRAFFITICA_SELECTED_ICD "${GRAFFITICA_MOLTENVK_ICD}")
+        set(_GRAFFITICA_SELECTED_ICD_NAME "MoltenVK")
+    else()
+        message(FATAL_ERROR
+            "Unsupported GRAFFITICA_VULKAN_DRIVER='${GRAFFITICA_VULKAN_DRIVER}'. Choose KosmicKrisp or MoltenVK.")
+    endif()
+
+    if(NOT _GRAFFITICA_SELECTED_ICD)
+        message(FATAL_ERROR
+            "Could not find the ${_GRAFFITICA_SELECTED_ICD_NAME} ICD manifest. Set VULKAN_SDK or the matching GRAFFITICA_*_ICD cache variable directly.")
+    endif()
+
+    add_custom_target(run_vulkan
         COMMAND ${CMAKE_COMMAND} -E env
-            "VK_DRIVER_FILES=${GRAFFITICA_KOSMICKRISP_ICD}"
+            "VK_DRIVER_FILES=${_GRAFFITICA_SELECTED_ICD}"
             "$<TARGET_FILE:${PROJECT_NAME}>"
         DEPENDS ${PROJECT_NAME}
         USES_TERMINAL
-        COMMENT "Running ${PROJECT_NAME} with the KosmicKrisp Vulkan ICD"
+        COMMENT "Running ${PROJECT_NAME} with ${_GRAFFITICA_SELECTED_ICD_NAME}"
         VERBATIM
     )
+
+    if(GRAFFITICA_KOSMICKRISP_ICD)
+        add_custom_target(run_kosmickrisp
+            COMMAND ${CMAKE_COMMAND} -E env
+                "VK_DRIVER_FILES=${GRAFFITICA_KOSMICKRISP_ICD}"
+                "$<TARGET_FILE:${PROJECT_NAME}>"
+            DEPENDS ${PROJECT_NAME}
+            USES_TERMINAL
+            COMMENT "Running ${PROJECT_NAME} with KosmicKrisp"
+            VERBATIM
+        )
+    endif()
+
+    if(GRAFFITICA_MOLTENVK_ICD)
+        add_custom_target(run_moltenvk
+            COMMAND ${CMAKE_COMMAND} -E env
+                "VK_DRIVER_FILES=${GRAFFITICA_MOLTENVK_ICD}"
+                "$<TARGET_FILE:${PROJECT_NAME}>"
+            DEPENDS ${PROJECT_NAME}
+            USES_TERMINAL
+            COMMENT "Running ${PROJECT_NAME} with MoltenVK"
+            VERBATIM
+        )
+    endif()
 
     if(CMAKE_GENERATOR STREQUAL "Xcode")
         set_property(TARGET ${PROJECT_NAME} PROPERTY XCODE_GENERATE_SCHEME TRUE)
         set_property(TARGET ${PROJECT_NAME} PROPERTY XCODE_SCHEME_ENVIRONMENT
-            "VK_DRIVER_FILES=${GRAFFITICA_KOSMICKRISP_ICD}")
+            "VK_DRIVER_FILES=${_GRAFFITICA_SELECTED_ICD}")
         set_property(TARGET ${PROJECT_NAME} PROPERTY XCODE_SCHEME_ARGUMENTS
             "-rhi=vulkan")
     endif()
