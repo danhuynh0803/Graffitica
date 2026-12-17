@@ -29,6 +29,8 @@ file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS "src/*.cpp" "src/*.h")
 # macOS target while retaining the complete implementation on Windows.
 if(APPLE)
     list(FILTER SOURCES EXCLUDE REGEX "/rhi/d3d12/")
+else()
+    list(FILTER SOURCES EXCLUDE REGEX "/rhi/metal/")
 endif()
 
     foreach(SOURCE_FILE ${SOURCES})
@@ -57,6 +59,18 @@ if(APPLE)
         src/runtime/rhi/metal/metal_rhi.mm
         src/runtime/rhi/metal/metal_graphics_context.mm
         PROPERTIES COMPILE_OPTIONS "-fobjc-arc")
+
+    set(GRAFFITICA_METAL_CPP_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/external/metal-cpp" CACHE PATH
+        "Path to the Apple metal-cpp submodule")
+    if(NOT GRAFFITICA_METAL_CPP_ROOT)
+        set(GRAFFITICA_METAL_CPP_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/external/metal-cpp" CACHE PATH
+            "Path to the Apple metal-cpp submodule" FORCE)
+    endif()
+    if(NOT EXISTS "${GRAFFITICA_METAL_CPP_ROOT}/Metal/Metal.hpp")
+        message(FATAL_ERROR
+            "metal-cpp headers were not found in external/metal-cpp. Initialize the git submodule before configuring.")
+    endif()
+    target_include_directories(${PROJECT_NAME} PRIVATE "${GRAFFITICA_METAL_CPP_ROOT}")
 endif()
 
 #file(GLOB_RECURSE SOURCES "src/*.hlsl")
@@ -293,10 +307,15 @@ if(WIN32)
 endif()
 
 if(APPLE)
-    foreach(METAL_FRAMEWORK Metal QuartzCore Foundation)
-        find_library(${METAL_FRAMEWORK}_FRAMEWORK ${METAL_FRAMEWORK} REQUIRED)
-        target_link_libraries(${PROJECT_NAME} PRIVATE ${${METAL_FRAMEWORK}_FRAMEWORK})
-    endforeach()
+    # metal-cpp is header-only; its Foundation, Metal, and QuartzCore
+    # implementations resolve symbols from these Apple frameworks.
+    find_library(GRAFFITICA_FOUNDATION_FRAMEWORK Foundation REQUIRED)
+    find_library(GRAFFITICA_METAL_FRAMEWORK Metal REQUIRED)
+    find_library(GRAFFITICA_QUARTZCORE_FRAMEWORK QuartzCore REQUIRED)
+    target_link_libraries(${PROJECT_NAME} PRIVATE
+        ${GRAFFITICA_FOUNDATION_FRAMEWORK}
+        ${GRAFFITICA_METAL_FRAMEWORK}
+        ${GRAFFITICA_QUARTZCORE_FRAMEWORK})
 endif()
 
 if(TARGET Microsoft::DirectX12-Agility)
