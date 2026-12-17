@@ -25,3 +25,6 @@
 [submodule "external/fastgltf"]
 	path = external/fastgltf
 	url = https://github.com/spnda/fastgltf.git
+[submodule "external/metal-cpp"]
+	path = external/metal-cpp
+	url = https://github.com/apple/metal-cpp.git
