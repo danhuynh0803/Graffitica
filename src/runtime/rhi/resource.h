@@ -60,6 +60,10 @@ enum class ResourceState
     CopyDest,
     CopySource,
     Present,
+    
+    // API-specific states/layouts
+    Undefined, // Just for VK transitions, no-op on other RHIs if old layout is Undefined
+    
     // TODO add more as we need and after testing
 };
 

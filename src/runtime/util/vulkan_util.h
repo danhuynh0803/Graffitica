@@ -137,7 +137,7 @@ inline bool HasVulkanInstanceLayer(const char* layerName)
 inline bool HasVulkanInstanceExtension(const char* extensionName, const char* layerName = nullptr)
 {
     uint32_t extensionCount = 0;
-    CheckVk(vkEnumerateInstanceExtensionProperties(layerName, &extensionCount, nullptr),
+    CheckVk(vkEnumerateInstanceExtensionProperties(nullptr, &extensionCount, nullptr),
         "vkEnumerateInstanceExtensionProperties");
 
     std::vector<VkExtensionProperties> extensions(extensionCount);

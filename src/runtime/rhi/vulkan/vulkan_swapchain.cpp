@@ -1,3 +1,4 @@
+#include <volk/volk.h>
 #include "vulkan_swapchain.h"
 
 #include <algorithm>
@@ -361,7 +362,7 @@ void VulkanSwapchain::Present()
         CheckVk(presentResult, "vkQueuePresentKHR");
     }
 
-    m_CurrentFrameSlot = (m_CurrentFrameSlot + 1) % FramesInFlight;
+    m_CurrentFrameIndex = (m_CurrentFrameIndex + 1) % FramesInFlight;
 }
 
 void VulkanSwapchain::Resize(U32 width, U32 height)

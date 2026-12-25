@@ -1,3 +1,6 @@
+#define VOLK_IMPLEMENTATION
+#include <volk/volk.h>
+
 #include <algorithm>
 #include <iostream>
 #include <optional>
@@ -68,6 +71,8 @@ bool HasSwapchainSupport(VkPhysicalDevice device, VkSurfaceKHR surface)
 
 Vulkan_RHI::Vulkan_RHI(SDL_Window* window)
 {
+    volkInitialize();
+    
     try
     {
         U32 extensionCount = 0;
@@ -166,7 +171,8 @@ Vulkan_RHI::Vulkan_RHI(SDL_Window* window)
 #endif
 
         CheckVk(vkCreateInstance(&instanceInfo, nullptr, &m_Instance), "vkCreateInstance");
-
+        volkLoadInstance(m_Instance);
+        
 #ifndef NDEBUG
         if constexpr (kEnableVulkanValidationLayers)
         {
@@ -375,6 +381,8 @@ Vulkan_RHI::Vulkan_RHI(SDL_Window* window)
         deviceInfo.ppEnabledExtensionNames = enabledDeviceExtensions.data();
 
         CheckVk(vkCreateDevice(m_PhysicalDevice, &deviceInfo, nullptr, &m_Device), "vkCreateDevice");
+        volkLoadDevice(m_Device);
+        
         vkGetDeviceQueue(m_Device, m_GraphicsQueueFamilyIndex, 0, &m_GraphicsQueue);
         vkGetDeviceQueue(m_Device, m_PresentQueueFamilyIndex, 0, &m_PresentQueue);
         
@@ -414,6 +422,10 @@ Vulkan_RHI::Vulkan_RHI(SDL_Window* window)
             }))
             allocatorInfo.flags |= VMA_ALLOCATOR_CREATE_EXT_MEMORY_BUDGET_BIT;
 
+        VmaVulkanFunctions vulkanFunctions{};
+        CheckVk(vmaImportVulkanFunctionsFromVolk(&allocatorInfo, &vulkanFunctions), "vmaImportVulkanFunctionsFromVolk");
+        allocatorInfo.pVulkanFunctions = &vulkanFunctions;
+        
         CheckVk(vmaCreateAllocator(&allocatorInfo, &m_Allocator), "vmaCreateAllocator");
         m_ResourceManager = std::make_unique<ResourceManagerType>(this);
         m_DescriptorRegistry = std::make_unique<VulkanDescriptorRegistry>(this);

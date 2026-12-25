@@ -1,3 +1,4 @@
+#include <volk/volk.h>
 #include "vulkan_descriptor_registry.h"
 
 #include <algorithm>

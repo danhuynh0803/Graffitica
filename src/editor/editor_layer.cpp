@@ -475,6 +475,19 @@ EditorLayer::EditorLayer(const std::string& name)
         rc.pMaterial = nullptr; //TODO
         pRegistry->AddComponent<RenderableComponent>(h, rc);
     }
+    
+    // Transition image resources
+    auto& cmdlist = gFrameCommandLists.at(0);
+    cmdlist->BeginRecording("Initial Transition Backbuffer States");
+    for (int i = 0; i < pSwapchain->GetFrameCount(); ++i)
+    {
+        auto imageHandle = pSwapchain->GetFrameResourceHandle(i);
+        cmdlist->TransitionResource(imageHandle, ResourceState::Undefined, ResourceState::Present);
+    }
+    cmdlist->EndRecording();
+    pRHI->ExecuteCommandList(cmdlist);
+    pRHI->WaitForQueueCompletion();
+
 }
 
 void EditorLayer::OnUpdate(double dt)
@@ -518,7 +531,7 @@ void EditorLayer::OnUpdate(double dt)
     };
 
     // TODO later replace with RenderGraph/RenderPass
-    cmdlist->BeginRecording();
+    cmdlist->BeginRecording("Draw Opaque To BB");
 
     cmdlist->TransitionResource(backBufferHndl, ResourceState::Present, ResourceState::RenderTarget);
     

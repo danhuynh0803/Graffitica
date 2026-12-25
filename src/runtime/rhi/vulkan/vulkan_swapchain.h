@@ -35,7 +35,7 @@ public:
     [[nodiscard]] VkFormat GetVkFormat() const { return m_VkFormat; }
 
 private:
-    static constexpr U32 FramesInFlight = 2;
+    static constexpr U32 FramesInFlight = 3;
 
     struct FrameSync
     {

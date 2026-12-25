@@ -1,3 +1,4 @@
+#include <volk/volk.h>
 #include "vulkan_texture.h"
 
 #include <cstring>
@@ -35,6 +36,8 @@ VkImageLayout ToVkImageLayout(ResourceState state)
         return VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
     case ResourceState::Present:
         return VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+    case ResourceState::Undefined:
+        return VK_IMAGE_LAYOUT_UNDEFINED;
     }
 
     throw std::runtime_error("Vulkan: unsupported resource state");

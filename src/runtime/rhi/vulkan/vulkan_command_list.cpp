@@ -1,3 +1,4 @@
+#include <volk/volk.h>
 #include "vulkan_command_list.h"
 
 #include <algorithm>
@@ -12,6 +13,24 @@ namespace gr::rhi
 
 namespace // helpers
 {
+
+void BeginCmdLabel(VkCommandBuffer cmdBuffer, const char* name, const vec4f& color = {1.0, 1.0, 1.0, 1.0})
+{
+// TODO guard to no-op if not in debug preset
+// setup cmake cvar cache vars later
+    VkDebugUtilsLabelEXT label{
+        .sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_LABEL_EXT,
+        .pLabelName = name,
+        .color = { color.r, color.g, color.b, color.a }
+    };
+    
+    vkCmdBeginDebugUtilsLabelEXT(cmdBuffer, &label);
+}
+
+void EndCmdLabel(VkCommandBuffer cmdBuffer)
+{
+    vkCmdEndDebugUtilsLabelEXT(cmdBuffer);
+}
 
 VkPipelineBindPoint ToVkPipelineBindPoint(gr::rhi::PipelineBindPoint bindPoint)
 {
@@ -47,10 +66,6 @@ VulkanCommandList::~VulkanCommandList() = default;
 
 void VulkanCommandList::BeginRecording(const char* debugName)
 {
-#if DEBUG
-
-#endif
-
     CheckVk(vkResetCommandBuffer(m_CommandBuffer, 0), "vkResetCommandBuffer");
 
     // Reset cached pipeline fields
@@ -63,10 +78,12 @@ void VulkanCommandList::BeginRecording(const char* debugName)
     info.pInheritanceInfo = nullptr;
 
     CheckVk(vkBeginCommandBuffer(m_CommandBuffer, &info), "vkBeginCommandBuffer");
+    BeginCmdLabel(m_CommandBuffer, debugName);
 }
 
 void VulkanCommandList::EndRecording()
 {
+    EndCmdLabel(m_CommandBuffer);
     CheckVk(vkEndCommandBuffer(m_CommandBuffer), "vkEndCommandBuffer");
 }
 
