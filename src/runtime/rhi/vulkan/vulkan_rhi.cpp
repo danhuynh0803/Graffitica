@@ -96,6 +96,16 @@ Vulkan_RHI::Vulkan_RHI(SDL_Window* window)
 #endif
 
 #ifndef NDEBUG
+        const auto& requiredInstanceExtensions = GetRequiredVulkanInstanceExtensions();
+        
+        for (const auto& ext : requiredInstanceExtensions)
+        {
+            if (!HasVulkanInstanceExtension(ext))
+                throw std::runtime_error(std::string("Vulkan: required instance extensions is unavailable: ") + ext);
+            
+            enabledInstanceExtensions.push_back(ext);
+        }
+        
         constexpr const char* validationLayer = "VK_LAYER_KHRONOS_validation";
         if constexpr (kEnableVulkanValidationLayers)
         {
@@ -110,11 +120,15 @@ Vulkan_RHI::Vulkan_RHI(SDL_Window* window)
 
             enabledInstanceExtensions.push_back(VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME);
 
+            /*
             if (HasVulkanInstanceExtension(VK_EXT_DEBUG_UTILS_EXTENSION_NAME))
                 enabledInstanceExtensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
             else
                 std::clog << "Vulkan: VK_EXT_debug_utils is unavailable; debug messenger is disabled\n";
+            */
         }
+        
+        
 #endif
 
         VkApplicationInfo applicationInfo{VK_STRUCTURE_TYPE_APPLICATION_INFO};

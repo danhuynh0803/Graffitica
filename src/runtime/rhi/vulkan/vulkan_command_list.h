@@ -22,7 +22,7 @@ public:
 
     [[nodiscard]] VkCommandBuffer GetRawCommandBuffer() const { return m_CommandBuffer; }
 
-    void BeginRecording() override;
+    void BeginRecording(const char* debugName) override;
     void EndRecording() override;
 
     void BeginRenderPass(const RenderPassDesc& desc) override;

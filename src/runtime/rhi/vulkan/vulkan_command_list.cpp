@@ -45,14 +45,18 @@ VulkanCommandList::VulkanCommandList(Vulkan_RHI& rhi, CommandListType type)
 
 VulkanCommandList::~VulkanCommandList() = default;
 
-void VulkanCommandList::BeginRecording()
+void VulkanCommandList::BeginRecording(const char* debugName)
 {
+#if DEBUG
+
+#endif
+
     CheckVk(vkResetCommandBuffer(m_CommandBuffer, 0), "vkResetCommandBuffer");
-    
+
     // Reset cached pipeline fields
     m_BoundGraphicsPipeline = GraphicsPipelineHandle{};
     m_BoundComputePipeline = ComputePipelineHandle{};
-    
+
     VkCommandBufferBeginInfo info{};
     info.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO;
     info.flags = VK_COMMAND_BUFFER_USAGE_ONE_TIME_SUBMIT_BIT;

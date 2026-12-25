@@ -25,7 +25,7 @@ class ICommandList
 public:
     virtual ~ICommandList() = default;
 
-    virtual void BeginRecording() = 0;
+    virtual void BeginRecording(const char* debugName = "Unnamed") = 0;
     virtual void EndRecording() = 0;
 
     virtual void BeginRenderPass(const RenderPassDesc& desc) = 0;

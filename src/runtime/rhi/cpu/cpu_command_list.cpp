@@ -14,7 +14,7 @@ CPUCommandList::CPUCommandList() noexcept
 
 CPUCommandList::~CPUCommandList() = default;
 
-void CPUCommandList::BeginRecording()
+void CPUCommandList::BeginRecording(const char* debugName)
 {
     m_Commands.clear();
     m_VertexBufferHandles.fill({});

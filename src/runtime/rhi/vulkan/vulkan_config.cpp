@@ -7,6 +7,13 @@ namespace gr::rhi
 namespace
 {
 
+// TODO guard with cmake cache preset vars later
+constexpr const char* RequiredInstanceExtensions[] = {
+    //VK_EXT_VALIDATION_FEATURES_EXTENSION_NAME, // requires enumerating with validation layer so just add with validation layer logic
+    VK_EXT_DEBUG_UTILS_EXTENSION_NAME
+};
+
+
 constexpr const char* RequiredDeviceExtensions[] = {
     VK_KHR_SWAPCHAIN_EXTENSION_NAME
 };
@@ -27,6 +34,11 @@ constexpr const char* OptionalDeviceExtensions[] = {
 };
 
 } // namespace
+
+std::span<const char* const> GetRequiredVulkanInstanceExtensions()
+{
+    return RequiredInstanceExtensions;
+}
 
 std::span<const char* const> GetRequiredVulkanDeviceExtensions()
 {

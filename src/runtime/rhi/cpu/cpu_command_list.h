@@ -26,7 +26,7 @@ public:
     CPUCommandList() noexcept;
     ~CPUCommandList() override;
 
-    void BeginRecording() override;
+    void BeginRecording(const char* debugName = "") override;
     void EndRecording() override;
 
     void BeginRenderPass(const RenderPassDesc& desc) override;
